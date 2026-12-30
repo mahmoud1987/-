@@ -22,3 +22,6 @@ Uses the vendored MIT-licensed Three.js r160 renderer with PBR materials, instan
 
 ## Stage 1 (v26): renderer stability
 The published index.html is self-contained (embedded Three.js r160, Blender assets, renderer, simulation and controls). The editable JS files are retained for maintainability. WebGL 2 is preferred with WebGL 1 and Canvas 2D fallbacks. Adaptive resolution changes only pixel density, not missions or physics. Instanced matrix updates are skipped when unchanged; shadows refresh at a reduced cadence; menu and minimap drawing are throttled. Graphics context loss pauses safely. Inspect the current renderer with window.warehouseGraphicsStatus.
+
+## V27 lighting review
+ACES exposure 1.15, sRGB output, one warm directional light, mild hemisphere and ambient fill, fog exponential density 0.0105 and a single procedural HDR industrial room PMREM. Every GPU quality profile uses PCF soft shadows (512/1024/2048 based on the selected quality); the shadow camera follows the viewed warehouse region with throttled updates. Office glass uses environment reflections without a transmission pass. Simulation and inputs remain unchanged.
