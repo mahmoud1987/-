@@ -12,3 +12,4 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 - Walkable manager office with entrance, desk seating, stand-up action and virtual CCTV control while seated.
 - All virtual CCTV views pan and tilt by dragging, with a recenter control.
 - An NPC manager occupies the monitoring desk when playing as worker or forklift driver, cycles virtual cameras, and observes completed tasks.
+- Worker missions alternate inspections and carrying two individual cartons, with pickup, physical held cartons, drop and delivery.
