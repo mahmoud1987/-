@@ -20,12 +20,30 @@ const receivingRacks=zoneCenters.flatMap((c,zone)=>[0,23.5,-23.5].flatMap((z,i)=
 const barriers=[...storageRacks.map(r=>[r.x,r.z,2.4,2.65]),...receivingRacks.map(r=>[r.x,r.z,2.4,2.65,r.id]),...guards];
 const shelfHeights=[.30,1.82,3.34];
 const slots=receivingRacks.flatMap(r=>shelfHeights.map((height,i)=>({rack:r.id,slot:r.id+' / L'+(i+1),side:r.side,d:[r.x-r.side*.60,r.z],shelf:height,zone:r.zone,rackX:r.x})));
-const rackOrder=[0,1,3,2,5,4];
-for(let li=0;li<levels.length;li++){let l=levels[li],zone=zoneForLevel[li];l.zone=zone;for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]=j.p[1]*3.35+zoneCenters[zone];const ix=rackOrder[(ji%3+Math.floor(ji/3)*2+li)%rackOrder.length]*3+(ji%3);const targetZone=li>=2&&ji===l.jobs.length-1?(zone<2?3:0):zone;const slot=slots[targetZone*18+ix];Object.assign(j,slot,{d:[...slot.d]});}}
+// Continuous journeys through the warehouse: a pickup begins near the last drop.
+const rackOrder=[3,2,5,4,1,0];
+const regionZones={north:0,south:3,middle:2};
+for(let li=0;li<levels.length;li++){
+ const l=levels[li],northbound=li%2===1,first=northbound?'south':'north';
+ const journey=northbound?['north','middle','north','south','middle','south','north']:['south','middle','south','north','middle','north','south'];
+ l.start=[0,northbound?163.5:-163.5,northbound?Math.PI:0];l.zone=regionZones[first];
+ let previous=null,routeFrom=first,routeDistance=0,occupied=new Set();
+ for(let ji=0;ji<l.jobs.length;ji++){
+  const j=l.jobs[ji],to=journey[ji],targetZone=regionZones[to],floor=ji%3;
+  const preferred=to==='north'?[4,5,0,1,2,3]:to==='south'?[3,2,1,0,5,4]:[4,5,0,1,2,3];
+  const shift=Math.floor(ji/2)%preferred.length;const candidates=preferred.slice(shift).concat(preferred.slice(0,shift));
+  let slot;for(const k of candidates){const candidate=slots[targetZone*18+k*3+floor];if(!occupied.has(candidate.slot)){slot=candidate;break}}
+  occupied.add(slot.slot);
+  j.p=previous?[previous.rackX-previous.side*5.0,previous.d[1]+(ji%2?2.6:-2.6)]:[0,northbound?156:-156];
+  Object.assign(j,slot,{d:[...slot.d],routeFrom,routeTo:to});
+  routeDistance+=dist(j.p,j.d);previous=j;routeFrom=to;
+ }
+ l.time=Math.ceil(routeDistance*.50+l.jobs.length*65+160);
+}
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
- start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=0;this.z=zoneCenters[zoneForLevel[level]]-13.4;this.angle=0;this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time+300+(level>=2?190:0);this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
+ start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
  get job(){return this.jobs[this.index]||null}
  get fork(){return [this.x+Math.sin(this.angle)*1.62,this.z+Math.cos(this.angle)*1.62]}
  local(p){const dx=p[0]-this.x,dz=p[1]-this.z,si=Math.sin(this.angle),co=Math.cos(this.angle);return {side:dx*co-dz*si,forward:dx*si+dz*co}}
