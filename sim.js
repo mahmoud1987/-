@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const levels=[
- {name:'01',time:180, jobs:[{p:[0,-1.9],d:[4.8,4.7]},{p:[-4.6,-3.1],d:[-4.8,4.7]}]},
+ {name:'01',time:240, jobs:[{p:[0,-1.9],d:[4.8,4.7]},{p:[-4.6,-3.1],d:[-4.8,4.7]},{p:[3.2,2.2],d:[0,6]}]},
  {name:'02',time:210,jobs:[{p:[2.8,-2.6],d:[-4.8,4.7]},{p:[-4.1,1.4],d:[4.8,-5.0]},{p:[3.4,2.1],d:[0,6]}]},
  {name:'03',time:240,jobs:[{p:[-4.2,-1.5],d:[4.8,4.7]},{p:[4.4,-3.3],d:[-4.8,4.7]},{p:[0,1.5],d:[4.8,-5.0]},{p:[-3.5,0],d:[0,6]}]},
  {name:'04',time:285,jobs:[{p:[-5.6,-7.2],d:[6.8,9.2]},{p:[5,-4.6],d:[-6.8,9.2]},{p:[-6.4,1.4],d:[6.8,-8.5]},{p:[3.5,2.5],d:[-6.8,-8.5]},{p:[0,5.0],d:[0,10.4]}]},
@@ -20,12 +20,12 @@ const receivingRacks=zoneCenters.flatMap((c,zone)=>[0,23.5,-23.5].flatMap((z,i)=
 const barriers=[...storageRacks.map(r=>[r.x,r.z,2.4,2.65]),...receivingRacks.map(r=>[r.x,r.z,2.4,2.65,r.id]),...guards];
 const shelfHeights=[.30,1.82,3.34];
 const slots=receivingRacks.flatMap(r=>shelfHeights.map((height,i)=>({rack:r.id,slot:r.id+' / L'+(i+1),side:r.side,d:[r.x-r.side*.60,r.z],shelf:height,zone:r.zone,rackX:r.x})));
-const shelfOrder=[0,5,8,10,13,16,2,4,6,11,14,17,1,3,7,9,12,15];
-for(let li=0;li<levels.length;li++){let l=levels[li],zone=zoneForLevel[li];l.zone=zone;for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]=j.p[1]*3.35+zoneCenters[zone];const ix=li===0?[1,5][ji]:shelfOrder[(ji+li-1)%shelfOrder.length];Object.assign(j,slots[zone*18+ix],{d:[...slots[zone*18+ix].d]});}}
+const rackOrder=[0,1,3,2,5,4];
+for(let li=0;li<levels.length;li++){let l=levels[li],zone=zoneForLevel[li];l.zone=zone;for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]=j.p[1]*3.35+zoneCenters[zone];const ix=rackOrder[(ji%3+Math.floor(ji/3)*2+li)%rackOrder.length]*3+(ji%3);const targetZone=li>=2&&ji===l.jobs.length-1?(zone<2?3:0):zone;const slot=slots[targetZone*18+ix];Object.assign(j,slot,{d:[...slot.d]});}}
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
- start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=0;this.z=zoneCenters[zoneForLevel[level]]-13.4;this.angle=0;this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time+300;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
+ start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=0;this.z=zoneCenters[zoneForLevel[level]]-13.4;this.angle=0;this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time+300+(level>=2?190:0);this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
  get job(){return this.jobs[this.index]||null}
  get fork(){return [this.x+Math.sin(this.angle)*1.62,this.z+Math.cos(this.angle)*1.62]}
  local(p){const dx=p[0]-this.x,dz=p[1]-this.z,si=Math.sin(this.angle),co=Math.cos(this.angle);return {side:dx*co-dz*si,forward:dx*si+dz*co}}
