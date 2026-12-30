@@ -8,3 +8,4 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 - Three roles: forklift driver, walking inspector with six checkpoints per stage, or manager monitoring four virtual live CCTV views from a 3D office. NPC workers and forklifts move in designated aisles; all are fictional.
 - Auto return follows a collision-checked route with an normal-speed animated journey with cancelable return, preserving the score and current task.
 - Connected character torso, hips, limbs and a side-on boarding camera; first-person view retains the visible body below eye level.
+- 24 varied workers and 8 NPC forklifts; request a team driver to load, carry, raise, deliver and credit the active mission.
