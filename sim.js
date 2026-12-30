@@ -15,9 +15,10 @@ const rackX=9.15;
 const guards=[[-9,-41,1.1,1.3],[9,-41,1.1,1.3],[-9,41,1.1,1.3],[9,41,1.1,1.3]];
 const receivingRacks=[0,23.5,-23.5].flatMap(z=>[-1,1].map(side=>({x:side*rackX,z,side}))).map((r,i)=>({...r,id:'R-'+String(i+1).padStart(2,'0')}));
 const barriers=[...rackCenters.flatMap(z=>[-rackX,rackX].map(x=>[x,z,2.4,2.65])),...receivingRacks.map(r=>[r.x,r.z,2.4,2.65,r.id]),...guards];
-const slots=receivingRacks.flatMap(r=>[.30,1.82].map((height,i)=>({rack:r.id,slot:r.id+' / L'+(i+1),side:r.side,d:[r.side*(rackX-.60),r.z],shelf:height})));
-const shelfOrder=[0,2,5,7,8,10,1,3,4,6,9,11];
-for(let li=0;li<levels.length;li++){let l=levels[li];for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]*=3.35;const ix=li===0?[0,2][ji]:shelfOrder[(ji+li-1)%shelfOrder.length];Object.assign(j,slots[ix],{d:[...slots[ix].d]});}}
+const shelfHeights=[.30,1.82,3.34];
+const slots=receivingRacks.flatMap(r=>shelfHeights.map((height,i)=>({rack:r.id,slot:r.id+' / L'+(i+1),side:r.side,d:[r.side*(rackX-.60),r.z],shelf:height})));
+const shelfOrder=[0,5,8,10,13,16,2,4,6,11,14,17,1,3,7,9,12,15];
+for(let li=0;li<levels.length;li++){let l=levels[li];for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]*=3.35;const ix=li===0?[1,5][ji]:shelfOrder[(ji+li-1)%shelfOrder.length];Object.assign(j,slots[ix],{d:[...slots[ix].d]});}}
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
@@ -31,6 +32,7 @@ class Sim {
  get faceShelf(){return !!this.job&&Math.sin(this.angle)*this.job.side>.86}
  get inBay(){if(!this.carry||!this.job||!this.faceShelf)return false;const p=this.loadPose();return !!p&&dist([p.x,p.z],this.job.d)<.82}
  get shelfHeightOK(){return this.job&&Math.abs((this.loadPose()?.y??0)-this.job.shelf)<=.14}
+ get targetHeight(){return this.job?this.job.shelf+.16:0}
  get shelfClose(){if(!this.carry||!this.job)return false;const p=this.loadPose();return !!p&&dist([p.x,p.z],this.job.d)<4.0}
  get ready(){if(!this.job||Math.abs(this.v)>.8)return false;if(this.carry)return this.inBay&&this.shelfHeightOK;if(this.secured)return false;return this.aligned&&this.height<=.12}
  get hint(){if(this.secured&&!this.carry)return 'raiseLoad';if(this.carry){if(this.shelfClose){if(!this.shelfHeightOK)return (this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf';if(this.inBay)return 'releaseShelf';return 'alignShelf'}if(this.height<.21)return 'raiseMove';return 'drop'}if(this.aligned&&this.height>.12)return 'lowerFork';if(this.ready)return 'readyPick';return 'alignFork'}
@@ -39,7 +41,7 @@ class Sim {
  if(this.secured&&!this.carry){this.post('hint','raiseLoad');return false;}
  if(!this.ready){this.post('hint',this.hint);return false;}
  if(!this.carry){const l=this.local(this.job.p);this.secured=true;this.offset={...l,rot:(this.job.rot||0)-this.angle};this.v=0;this.post('engage','engaged');return true;}
- const p=this.loadPose();this.completed.push({p:[p.x,p.z],y:this.job.shelf,slot:this.job.slot,rack:this.job.rack,type:'delivered',rot:p.rot,damage:this.job.damage});this.carry=false;this.secured=false;this.offset=null;this.height=0;this.v=0;this.score+=100+Math.max(0,Math.floor(this.free?0:this.time/12));this.index++;this.post('delivery','delivered');
+ const p=this.loadPose();this.completed.push({p:[p.x,p.z],y:this.job.shelf,slot:this.job.slot,rack:this.job.rack,type:'delivered',rot:p.rot,damage:this.job.damage});this.carry=false;this.secured=false;this.offset=null;this.v=0;this.score+=100+Math.max(0,Math.floor(this.free?0:this.time/12));this.index++;this.post('delivery','delivered');
  if(this.index===this.jobs.length){if(this.free){this.index=0;this.completed=[];this.jobs=makeJobs(levels[(Math.floor(this.elapsed/10))%levels.length].jobs);}else{this.mode='won';this.score+=Math.round(this.health*2+this.time);this.post('won','won');}}
  return true;
  }
@@ -51,7 +53,8 @@ class Sim {
  if(this.cargoCool<=0){this.cargoCool=.75;p.damage=Math.min(3,(p.damage||0)+1);this.cargoHits++;this.health=Math.max(0,this.health-3);this.score=Math.max(0,this.score-5);this.post('cargo',shifted?'cartonhit':'cartonblocked');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}
  }
  step(dt,input){if(this.mode!=='playing')return;dt=clamp(dt,0,.06);this.elapsed+=dt;this.cool=Math.max(0,this.cool-dt);this.cargoCool=Math.max(0,this.cargoCool-dt);this.shelfCool=Math.max(0,this.shelfCool-dt);if(!this.free){this.time=Math.max(0,this.time-dt);if(this.time===0){this.mode='lost';this.post('lost','timeup');return;}}
- const lift=(input.up?1:0)-(input.down?1:0);this.height=clamp(this.height+lift*dt*.75,0,2.60);
+ const lift=(input.up?1:0)-(input.down?1:0),oldHeight=this.height;this.height=clamp(this.height+lift*dt*.95,0,3.65);
+ if(this.carry&&this.shelfClose&&lift&&((oldHeight<=this.targetHeight&&this.height>=this.targetHeight)||(oldHeight>=this.targetHeight&&this.height<=this.targetHeight)))this.height=this.targetHeight;
  if(this.secured&&!this.carry&&this.height>=.18){this.carry=true;this.post('pickup','picked');}
  if(this.secured&&!this.carry&&input.back){this.secured=false;this.offset=null;this.post('hint','disengaged');}
  let drive=(input.forward?1:0)-(input.back?1:0);if((this.secured&&!this.carry)||(this.carry&&this.height<.21))drive=0;
@@ -64,5 +67,5 @@ class Sim {
  
  }
 }
-root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards,receivingRacks,slots};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
+root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards,receivingRacks,slots,shelfHeights};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
 })(typeof window!=='undefined'?window:globalThis);

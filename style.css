@@ -12,3 +12,7 @@
 @media(max-width:650px){.cab-steering{width:110px;left:8px;bottom:calc(123px + env(safe-area-inset-bottom))}#steeringWheel{width:108px;height:108px}.cab-steering span{font-size:10px;padding:2px 5px}}
 @media(max-height:460px) and (orientation:landscape){.cab-steering{bottom:104px;left:10px;width:98px}#steeringWheel{width:96px;height:96px}}
 .shelf-target{display:block;background:#123b2fba;color:#8ff7c8;border:1px solid #367c60;border-radius:6px;padding:4px 6px;margin:0 0 7px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;direction:auto}@media(max-width:650px){.shelf-target{font-size:10px;padding:3px 5px}}
+/* Steering preference applies in all camera views. */
+.wheel-mode [data-control="left"],.wheel-mode [data-control="right"]{visibility:hidden}.wheel-mode .prompt{bottom:calc(181px + env(safe-area-inset-bottom))}#steeringMode[aria-pressed="true"]{color:#ffd36a;border-color:#f7bd5d}#steeringMode{font-size:14px;min-width:48px}.height-ready{background:#146541;color:#f4fff9;border-color:#54ed9b}@media(max-width:650px){#steeringMode{min-width:36px;font-size:12px}.wheel-mode .prompt{bottom:calc(152px + env(safe-area-inset-bottom))}}@media(max-width:390px){.top .brand>div:last-child{display:none}}@media(max-height:460px) and (orientation:landscape){.wheel-mode .prompt{bottom:130px}}
+
+#horn svg{width:19px;height:19px;display:block;margin:auto}#horn:active{background:#f9bd37;color:#102031}@media(max-width:450px){.top .brand>div:last-child{display:none}}
