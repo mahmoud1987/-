@@ -43,7 +43,19 @@ for(let li=0;li<levels.length;li++){
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
- start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
+ start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;this.onFoot=false;this.walkX=this.x;this.walkZ=this.z;this.walkAngle=this.angle;this.walkSpeed=0;this.walkPhase=0;}
+ get viewX(){return this.onFoot?this.walkX:this.x}
+ get viewZ(){return this.onFoot?this.walkZ:this.z}
+ get viewAngle(){return this.onFoot?this.walkAngle:this.angle}
+ get boardDistance(){return dist([this.walkX,this.walkZ],[this.x,this.z])}
+ get canBoard(){return this.onFoot&&this.boardDistance<=2.4}
+ walkBlocked(x,z){if(this.collision(x,z,.32)||dist([x,z],[this.x,this.z])<1.13)return true;const ground=[...this.jobs.slice(this.index+((this.carry||this.secured)?1:0)),...this.completed.filter(j=>!j.rack)];const p=this.loadPose();return ground.some(j=>dist([x,z],j.p)<.83)||!!(p&&p.y<1.6&&dist([x,z],[p.x,p.z])<.9)}
+ toggleWalk(){if(this.mode!=='playing')return false;if(this.onFoot){if(!this.canBoard){this.post('hint','walkBack');return false}this.onFoot=false;this.walkSpeed=0;this.v=0;this.post('hint','boarded');return true}
+ if(Math.abs(this.v)>.15){this.post('hint','stopToWalk');return false}
+ const si=Math.sin(this.angle),co=Math.cos(this.angle),candidates=[[1.55,-.25],[-1.55,-.25],[1.7,-.9],[-1.7,-.9],[0,-1.7]];
+ for(const [a,b] of candidates){const x=this.x+co*a+si*b,z=this.z-si*a+co*b;if(!this.walkBlocked(x,z)){this.onFoot=true;this.v=0;this.walkX=x;this.walkZ=z;this.walkAngle=this.angle;this.walkSpeed=0;this.post('hint','walkOut');return true}}
+ this.post('hint','noExit');return false}
+ stepWalk(dt,input){const turn=(input.left?1:0)-(input.right?1:0);this.walkAngle+=turn*dt*2.35;const drive=(input.forward?1:0)-(input.back?1:0),v=drive*(input.brake?3.8:2.35),dx=Math.sin(this.walkAngle)*v*dt,dz=Math.cos(this.walkAngle)*v*dt;let moved=0;if(!this.walkBlocked(this.walkX+dx,this.walkZ)){this.walkX+=dx;moved+=Math.abs(dx)}if(!this.walkBlocked(this.walkX,this.walkZ+dz)){this.walkZ+=dz;moved+=Math.abs(dz)}this.walkSpeed=moved>.001?Math.abs(v):0;this.walkPhase+=moved*5.5;}
  get job(){return this.jobs[this.index]||null}
  get fork(){return [this.x+Math.sin(this.angle)*1.62,this.z+Math.cos(this.angle)*1.62]}
  local(p){const dx=p[0]-this.x,dz=p[1]-this.z,si=Math.sin(this.angle),co=Math.cos(this.angle);return {side:dx*co-dz*si,forward:dx*si+dz*co}}
@@ -55,10 +67,10 @@ class Sim {
  get shelfHeightOK(){return this.job&&Math.abs((this.loadPose()?.y??0)-this.job.shelf)<=.14}
  get targetHeight(){return this.job?this.job.shelf+.16:0}
  get shelfClose(){if(!this.carry||!this.job)return false;const p=this.loadPose();return !!p&&dist([p.x,p.z],this.job.d)<4.0}
- get ready(){if(!this.job||Math.abs(this.v)>.8)return false;if(this.carry)return this.inBay&&this.shelfHeightOK;if(this.secured)return false;return this.aligned&&this.height<=.12}
- get hint(){if(this.secured&&!this.carry)return 'raiseLoad';if(this.carry){if(this.shelfClose){if(!this.shelfHeightOK)return (this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf';if(this.inBay)return 'releaseShelf';return 'alignShelf'}if(this.height<.21)return 'raiseMove';return 'drop'}if(this.aligned&&this.height>.12)return 'lowerFork';if(this.ready)return 'readyPick';return 'alignFork'}
+ get ready(){if(this.onFoot)return this.canBoard;if(!this.job||Math.abs(this.v)>.8)return false;if(this.carry)return this.inBay&&this.shelfHeightOK;if(this.secured)return false;return this.aligned&&this.height<=.12}
+ get hint(){if(this.onFoot)return this.canBoard?'walkBoard':'walkExplore';if(this.secured&&!this.carry)return 'raiseLoad';if(this.carry){if(this.shelfClose){if(!this.shelfHeightOK)return (this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf';if(this.inBay)return 'releaseShelf';return 'alignShelf'}if(this.height<.21)return 'raiseMove';return 'drop'}if(this.aligned&&this.height>.12)return 'lowerFork';if(this.ready)return 'readyPick';return 'alignFork'}
  post(type,msg){this.messages.push({type,msg})}
- action(){if(this.mode!=='playing'||!this.job)return false;
+ action(){if(this.mode!=='playing')return false;if(this.onFoot)return this.toggleWalk();if(!this.job)return false;
  if(this.secured&&!this.carry){this.post('hint','raiseLoad');return false;}
  if(!this.ready){this.post('hint',this.hint);return false;}
  if(!this.carry){const l=this.local(this.job.p);this.secured=true;this.offset={...l,rot:(this.job.rot||0)-this.angle};this.v=0;this.post('engage','engaged');return true;}
@@ -74,6 +86,7 @@ class Sim {
  if(this.cargoCool<=0){this.cargoCool=.75;p.damage=Math.min(3,(p.damage||0)+1);this.cargoHits++;this.health=Math.max(0,this.health-3);this.score=Math.max(0,this.score-5);this.post('cargo',shifted?'cartonhit':'cartonblocked');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}
  }
  step(dt,input){if(this.mode!=='playing')return;dt=clamp(dt,0,.06);this.elapsed+=dt;this.cool=Math.max(0,this.cool-dt);this.cargoCool=Math.max(0,this.cargoCool-dt);this.shelfCool=Math.max(0,this.shelfCool-dt);if(!this.free){this.time=Math.max(0,this.time-dt);if(this.time===0){this.mode='lost';this.post('lost','timeup');return;}}
+ if(this.onFoot){this.stepWalk(dt,input);return;}
  const lift=(input.up?1:0)-(input.down?1:0),oldHeight=this.height;this.height=clamp(this.height+lift*dt*.95,0,3.65);
  if(this.carry&&this.shelfClose&&lift&&((oldHeight<=this.targetHeight&&this.height>=this.targetHeight)||(oldHeight>=this.targetHeight&&this.height<=this.targetHeight)))this.height=this.targetHeight;
  if(this.secured&&!this.carry&&this.height>=.18){this.carry=true;this.post('pickup','picked');}
