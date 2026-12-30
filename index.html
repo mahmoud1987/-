@@ -30,9 +30,10 @@ const levels=[
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const bounds={x:10.5,z:43.5};
-const rackCenters=[-37.5,-34.5,-31.5,-28.5,-21,-18,-15,-12,-9,-6,-3,3,6,9,12,15,18,21,28.5,31.5,34.5,37.5];
+const rackCenters=[-38,-34.3,-30.6,-26.9,-18,-14.3,-10.6,-6.9,-3.2,3.2,6.9,10.6,14.3,18,26.9,30.6,34.3,38];
+const rackX=9.15;
 const guards=[[-9,-41,1.1,1.3],[9,-41,1.1,1.3],[-9,41,1.1,1.3],[9,41,1.1,1.3]];
-const barriers=[...rackCenters.flatMap(z=>[-8.6,8.6].map(x=>[x,z,2.4,2.92])),...guards];
+const barriers=[...rackCenters.flatMap(z=>[-rackX,rackX].map(x=>[x,z,2.4,2.65])),...guards];
 for(const l of levels)for(const j of l.jobs){j.p[0]=clamp(j.p[0],-6.2,6.2);j.d[0]=clamp(j.d[0],-6.2,6.2);j.p[1]*=3.35;j.d[1]*=3.35;}
 const makeJobs=jobs=>jobs.map(j=>({p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
@@ -69,18 +70,18 @@ class Sim {
  if(this.secured&&!this.carry&&input.back){this.secured=false;this.offset=null;this.post('hint','disengaged');}
  let drive=(input.forward?1:0)-(input.back?1:0);if((this.secured&&!this.carry)||(this.carry&&this.height<.21))drive=0;
  const turn=(input.left?1:0)-(input.right?1:0);
- let max=this.carry?3.6:5;const desired=input.brake?0:drive*(drive===-1?2.8:max);
- const a=input.brake?12:drive?5:5.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
+ let max=this.carry?3.6:5,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}const desired=input.brake?0:drive*(drive===-1?2.8:max);
+ const a=input.brake||assist?12:drive?5:5.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
  if(turn&&Math.abs(this.v)>.05)this.angle+=turn*Math.sign(this.v)*Math.min(1.5,Math.abs(this.v)*.68)*dt;
  let nx=this.x+Math.sin(this.angle)*this.v*dt,nz=this.z+Math.cos(this.angle)*this.v*dt;
  let hard=Math.abs(this.v)>.04?this.collision(nx,nz):null;if(!hard&&this.carry&&Math.abs(this.v)>.04){const p=this.loadPose();if(p)hard=this.collision(p.x+(nx-this.x),p.z+(nz-this.z),.64);}if(hard){this.v=0;if(this.cool<=0){this.cool=1;this.health=Math.max(0,this.health-8);this.score=Math.max(0,this.score-15);this.hits++;this.post('hit',hard==='wall'?'wallhit':'rackhit');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}}else{const cargo=this.cargoContact(nx,nz);if(cargo){this.bumpCargo(cargo,nx,nz);}else{this.x=nx;this.z=nz;}}
  
  }
 }
-root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,guards};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
+root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
 })(typeof window!=='undefined'?window:globalThis);
 </script><script>'use strict';
-const {Sim,levels,barriers,dist,bounds,rackCenters,guards}=WarehouseSim,sim=new Sim(),$=id=>document.getElementById(id),canvas=$('scene'),gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'}),input={};
+const {Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards}=WarehouseSim,sim=new Sim(),$=id=>document.getElementById(id),canvas=$('scene'),gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'}),input={};
 let lang='ar',cameraMode=0,cabYaw=0,cabPitch=-.10,muted=false,soundCtx,motor,gain,last=0,navState='intro',toastTimer,scoreCarry=0;try{lang=localStorage.getItem('warehouse-lang')||'ar';muted=localStorage.getItem('warehouse-muted')==='1'}catch{}
 const tr={
  ar:{score:'النقاط',speed:'السرعة',health:'السلامة',map:'خريطة المستودع',brake:'فرامل',raise:'رفع',lower:'خفض',action:'التقاط / تسليم',welcome:'مهارتك تبدأ من هنا',intro:'وجّه الشوك تحت البالتة وثبّتها، ارفعها وانقلها إلى المنطقة الخضراء ثم اخفضها وحرّرها. اسحب الشاشة لتحريك الكاميرا.',levels:'6 مراحل',mobile:'جوال + كمبيوتر',play:'ابدأ اللعب',free:'لعب حر',disclaimer:'لعبة ترفيهية وليست تدريبًا تشغيليًا معتمدًا.',resume:'متابعة',restart:'إعادة المرحلة',home:'القائمة الرئيسية',next:'المرحلة التالية',finish:'العودة للقائمة',pause:'إيقاف مؤقت',mission:'المهمة',freeplay:'لعب حر',pickup:'التقط الحمولة',deliver:'انقل الحمولة',approach:'اتبع العلامة الصفراء والخريطة',drop:'اتبع منطقة التسليم الخضراء',readyPick:'الشوك بمحاذاة البالتة؛ اضغط تثبيت',alignFork:'وجّه الشوك تحت البالتة الصفراء وتوقف',lowerFork:'اخفض الشوك إلى مستوى البالتة',raiseLoad:'الحمولة مثبتة؛ اضغط ↑ لرفعها',raiseMove:'ارفع الحمولة قليلًا قبل القيادة',lowerLoad:'داخل منطقة التسليم؛ اخفض الحمولة ↓',releaseLoad:'الحمولة على الأرض؛ اضغط تحرير',engaged:'تم إدخال الشوك؛ ارفع الحمولة',disengaged:'تم سحب الشوك',secureBtn:'تثبيت الحمولة',releaseBtn:'تحرير الحمولة',raiseBtn:'ارفع الشوك ↑',readyDrop:'جاهز! اضغط تسليم',near:'اقترب أكثر بالجزء الأمامي للرافعة وتوقف',picked:'تم التقاط الحمولة!',delivered:'تم التسليم! +100 نقطة ومكافأة',collision:'انتبه! اصطدام',wallhit:'⚠ اصطدام بالحائط',rackhit:'⚠ اصطدام بالرفوف',cartonhit:'📦 اصطدام بالكرتونة! تحركت الحمولة',cartonblocked:'📦 اصطدام بالكرتونة!',timeup:'انتهى الوقت',damage:'انتهت نقاط السلامة',won:'أحسنت! اكتملت المرحلة',lost:'حاول مرة أخرى',best:'أفضل نتيجة',points:'نقطة',total:'النتيجة الإجمالية',complete:'أكملت جميع المراحل!',go:'ابدأ من جديد',guide:'وجّه الشوك ثم ثبّت وارفع؛ اخفضها عند التسليم. اسحب الشاشة لتحريك الكاميرا.',paused:'توقف الوقت والحركة أثناء الإيقاف.',cab:'وضع السائق',liftLevel:'ارتفاع الشوك',gear:'الحركة',recenter:'توسيط الرؤية',cam:['كاميرا خلفية','كاميرا جانبية','كاميرا علوية','كاميرا داخلية']},
@@ -156,11 +157,11 @@ let seed=19;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/429496
 function carton(a,x,y,z,w,h,d,ci=0){box(a,x,y,z,w,h,d,pal.card[ci%3]);box(a,x,y+h/2+.004,z,.07,.009,d,pal.tape);box(a,x+w/2+.004,y+.035,z,.009,.11,.20,pal.white);for(let j=0;j<6;j++)box(a,x+w/2+.011,y+.035,z-.068+j*.026,.006,.064,.008,pal.dark)}
 let geo=[],sections=[],rackModels=[];
 function rect(a,x,z,w,d,c,y=.027){box(a,x-w/2,y,z,.075,.02,d,c);box(a,x+w/2,y,z,.075,.02,d,c);box(a,x,y,z-d/2,w,.02,.075,c);box(a,x,y,z+d/2,w,.02,.075,c)}
-for(let cz=-40;cz<=40;cz+=8){let g=[];for(let z=cz-3;z<=cz+3;z+=2){if(Math.abs(z)>43)continue;for(let x=-10;x<=10;x+=2){box(g,x,-.105,z,2.005,.20,2.005,pal.floor);if(x<10)box(g,x+1,.001,z,.014,.008,2.0,color(0x45515a));box(g,x,.004,z+1,2.0,.008,.014,color(0x45515a))}for(const x of [-7.1,7.1])box(g,x,.014,z,.09,.012,2,pal.yellow);if(Math.abs(z%4)<2)box(g,0,.016,z,.06,.014,.94,pal.white)}for(const x of [-10.5,10.5])box(g,x,.35,cz,.2,.7,8,pal.wall);sections.push({z:cz,m:mesh(g)})}
+for(let cz=-40;cz<=40;cz+=8){let g=[];for(let z=cz-3;z<=cz+3;z+=2){if(Math.abs(z)>43)continue;for(let x=-10;x<=10;x+=2){box(g,x,-.105,z,2.005,.20,2.005,pal.floor);if(x<10)box(g,x+1,.001,z,.014,.008,2.0,color(0x45515a));box(g,x,.004,z+1,2.0,.008,.014,color(0x45515a))}for(const x of [-7.62,7.62])box(g,x,.014,z,.09,.012,2,pal.yellow);if(Math.abs(z%4)<2)box(g,0,.016,z,.06,.014,.94,pal.white)}for(const x of [-10.5,10.5])box(g,x,.35,cz,.2,.7,8,pal.wall);sections.push({z:cz,m:mesh(g)})}
 box(geo,0,.35,43.5,21,.7,.2,pal.wall);box(geo,0,.35,-43.5,21,.7,.2,pal.wall);
 let baySet=new Set();for(const l of levels)for(const j of l.jobs){let key=j.d.join(',');if(!baySet.has(key)){baySet.add(key);rect(geo,j.d[0],j.d[1],2.5,2.55,color(0x488f73));}}
-for(const x of [-8.6,8.6])for(const z of rackCenters){let g=[],far=[];for(const xx of [x-1.14,x+1.14])for(const zz of [z-1.42,z+1.42]){box(g,xx,2.2,zz,.11,4.4,.11,pal.blue);box(g,xx,.19,zz,.23,.38,.22,pal.yellow);box(far,xx,2.2,zz,.11,4.4,.11,pal.blue)}
-for(let level=0;level<3;level++){let y=.2+level*1.43;for(const xx of [x-1.12,x+1.12]){box(g,xx,y,z,.13,.14,2.85,pal.orange);box(far,xx,y,z,.13,.14,2.85,pal.orange)}box(g,x,y+.08,z,2.13,.065,2.78,pal.metal);for(let i=0;i<3;i++){let h=.59+rnd()*.37;carton(g,x,y+.11+h/2,z-0.87+i*.87,1.92,h,.78,Math.floor(rnd()*3));if(h<.72&&rnd()<.4)carton(g,x,y+.12+h+.24,z-.87+i*.87,1.8,.45,.73,2)}box(far,x,y+.52,z,1.92,.78,2.55,pal.card[level%3])}
+for(const x of [-rackX,rackX])for(const z of rackCenters){let g=[],far=[];for(const xx of [x-1.14,x+1.14])for(const zz of [z-1.27,z+1.27]){box(g,xx,2.2,zz,.11,4.4,.11,pal.blue);box(g,xx,.19,zz,.23,.38,.22,pal.yellow);box(far,xx,2.2,zz,.11,4.4,.11,pal.blue)}
+for(let level=0;level<3;level++){let y=.2+level*1.43;for(const xx of [x-1.12,x+1.12]){box(g,xx,y,z,.13,.14,2.55,pal.orange);box(far,xx,y,z,.13,.14,2.55,pal.orange)}box(g,x,y+.08,z,2.13,.065,2.50,pal.metal);for(let i=0;i<3;i++){let h=.59+rnd()*.37;carton(g,x,y+.11+h/2,z-0.77+i*.77,1.92,h,.70,Math.floor(rnd()*3));if(h<.72&&rnd()<.4)carton(g,x,y+.12+h+.24,z-.87+i*.87,1.8,.45,.65,2)}box(far,x,y+.52,z,1.92,.78,2.30,pal.card[level%3])}
 rackModels.push({z,x,m:mesh(g),far:mesh(far)})}
 for(let x=-9;x<=9;x+=3){box(geo,x,3.2,43.2,.14,6.4,.22,pal.metal);box(geo,x,3.2,-43.2,.14,6.4,.22,pal.metal);for(let z=-39;z<=39;z+=6){box(geo,x,6.15,z,.18,.18,6,pal.metal);box(geo,x,5.98,z,.55,.07,2.7,pal.white)}}
 for(const [x,z] of guards){box(geo,x,.44,z,1.1,.88,1.3,pal.yellow);for(let y=.22;y<.85;y+=.3)box(geo,x,y,z+.657,1.11,.09,.018,pal.dark)}

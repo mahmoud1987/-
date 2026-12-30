@@ -10,9 +10,10 @@ const levels=[
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const bounds={x:10.5,z:43.5};
-const rackCenters=[-37.5,-34.5,-31.5,-28.5,-21,-18,-15,-12,-9,-6,-3,3,6,9,12,15,18,21,28.5,31.5,34.5,37.5];
+const rackCenters=[-38,-34.3,-30.6,-26.9,-18,-14.3,-10.6,-6.9,-3.2,3.2,6.9,10.6,14.3,18,26.9,30.6,34.3,38];
+const rackX=9.15;
 const guards=[[-9,-41,1.1,1.3],[9,-41,1.1,1.3],[-9,41,1.1,1.3],[9,41,1.1,1.3]];
-const barriers=[...rackCenters.flatMap(z=>[-8.6,8.6].map(x=>[x,z,2.4,2.92])),...guards];
+const barriers=[...rackCenters.flatMap(z=>[-rackX,rackX].map(x=>[x,z,2.4,2.65])),...guards];
 for(const l of levels)for(const j of l.jobs){j.p[0]=clamp(j.p[0],-6.2,6.2);j.d[0]=clamp(j.d[0],-6.2,6.2);j.p[1]*=3.35;j.d[1]*=3.35;}
 const makeJobs=jobs=>jobs.map(j=>({p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
@@ -49,13 +50,13 @@ class Sim {
  if(this.secured&&!this.carry&&input.back){this.secured=false;this.offset=null;this.post('hint','disengaged');}
  let drive=(input.forward?1:0)-(input.back?1:0);if((this.secured&&!this.carry)||(this.carry&&this.height<.21))drive=0;
  const turn=(input.left?1:0)-(input.right?1:0);
- let max=this.carry?3.6:5;const desired=input.brake?0:drive*(drive===-1?2.8:max);
- const a=input.brake?12:drive?5:5.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
+ let max=this.carry?3.6:5,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}const desired=input.brake?0:drive*(drive===-1?2.8:max);
+ const a=input.brake||assist?12:drive?5:5.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
  if(turn&&Math.abs(this.v)>.05)this.angle+=turn*Math.sign(this.v)*Math.min(1.5,Math.abs(this.v)*.68)*dt;
  let nx=this.x+Math.sin(this.angle)*this.v*dt,nz=this.z+Math.cos(this.angle)*this.v*dt;
  let hard=Math.abs(this.v)>.04?this.collision(nx,nz):null;if(!hard&&this.carry&&Math.abs(this.v)>.04){const p=this.loadPose();if(p)hard=this.collision(p.x+(nx-this.x),p.z+(nz-this.z),.64);}if(hard){this.v=0;if(this.cool<=0){this.cool=1;this.health=Math.max(0,this.health-8);this.score=Math.max(0,this.score-15);this.hits++;this.post('hit',hard==='wall'?'wallhit':'rackhit');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}}else{const cargo=this.cargoContact(nx,nz);if(cargo){this.bumpCargo(cargo,nx,nz);}else{this.x=nx;this.z=nz;}}
  
  }
 }
-root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,guards};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
+root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
 })(typeof window!=='undefined'?window:globalThis);
