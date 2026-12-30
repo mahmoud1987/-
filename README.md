@@ -4,3 +4,6 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 - W/A/S/D or arrow keys to drive; Q/E lift/lower; align forks and Space engages; Q raises, E lowers in the bay, then Space releases. Drag the scene in any view to look around; Shift brakes; H sounds the horn. F exits or boards the forklift with a short animated transition; walk or run with arrows, follow the yellow forklift marker on the map to return. Five walking camera perspectives include front/rear/side/overhead/first person, with drag-to-look. Tap the mini map for an enlarged full warehouse overview or nearby area. Touch buttons work on mobile; switch between a rotating wheel and arrows from the header in any camera view.
 - Arabic and English. No external assets, accounts or warehouse data.
 - Fictional entertainment simulation, not approved industrial operator training.
+
+- Three roles: forklift driver, walking inspector with six checkpoints per stage, or manager monitoring four virtual live CCTV views from a 3D office. NPC workers and forklifts move in designated aisles; all are fictional.
+- Auto return from the map preserves the score and current task.
