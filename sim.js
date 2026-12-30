@@ -9,20 +9,23 @@ const levels=[
  {name:'06',time:350,jobs:[{p:[-5.5,-6.2],d:[6.8,9.2]},{p:[5.5,-3.0],d:[-6.8,9.2]},{p:[-5.4,1.4],d:[6.8,-8.5]},{p:[4,3.0],d:[-6.8,-8.5]},{p:[0,5.0],d:[0,10.4]},{p:[0,-1.5],d:[0,-9.8]},{p:[-6.4,5.2],d:[4.8,4.7]}]}
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const bounds={x:10.5,z:43.5};
-const rackCenters=[-38,-34.3,-30.6,-26.9,-18,-14.3,-10.6,-6.9,-3.2,3.2,6.9,10.6,14.3,18,26.9,30.6,34.3,38];
-const rackX=9.15;
-const guards=[[-9,-41,1.1,1.3],[9,-41,1.1,1.3],[-9,41,1.1,1.3],[9,41,1.1,1.3]];
-const receivingRacks=[0,23.5,-23.5].flatMap(z=>[-1,1].map(side=>({x:side*rackX,z,side}))).map((r,i)=>({...r,id:'R-'+String(i+1).padStart(2,'0')}));
-const barriers=[...rackCenters.flatMap(z=>[-rackX,rackX].map(x=>[x,z,2.4,2.65])),...receivingRacks.map(r=>[r.x,r.z,2.4,2.65,r.id]),...guards];
+const bounds={x:21,z:174};
+const zoneCenters=[-130.5,-43.5,43.5,130.5],zoneForLevel=[1,1,2,2,0,3];
+const baseRackCenters=[-38,-34.3,-30.6,-26.9,-18,-14.3,-10.6,-6.9,-3.2,3.2,6.9,10.6,14.3,18,26.9,30.6,34.3,38];
+const rackCenters=zoneCenters.flatMap(c=>baseRackCenters.map(z=>z+c));
+const rackX=9.15,outerRackX=19.65,rackRows=[-outerRackX,-rackX,rackX,outerRackX];
+const storageRacks=rackCenters.flatMap(z=>rackRows.map(x=>({x,z})));
+const guards=zoneCenters.flatMap(c=>[-19,-9,9,19].flatMap(x=>[-41,41].map(z=>[x,c+z,1.1,1.3])));
+const receivingRacks=zoneCenters.flatMap((c,zone)=>[0,23.5,-23.5].flatMap((z,i)=>[-1,1].map(side=>({x:side*(i===0?rackX:outerRackX),z:c+z,side,zone})))).map((r,i)=>({...r,id:'R-'+String(i+1).padStart(2,'0')}));
+const barriers=[...storageRacks.map(r=>[r.x,r.z,2.4,2.65]),...receivingRacks.map(r=>[r.x,r.z,2.4,2.65,r.id]),...guards];
 const shelfHeights=[.30,1.82,3.34];
-const slots=receivingRacks.flatMap(r=>shelfHeights.map((height,i)=>({rack:r.id,slot:r.id+' / L'+(i+1),side:r.side,d:[r.side*(rackX-.60),r.z],shelf:height})));
+const slots=receivingRacks.flatMap(r=>shelfHeights.map((height,i)=>({rack:r.id,slot:r.id+' / L'+(i+1),side:r.side,d:[r.x-r.side*.60,r.z],shelf:height,zone:r.zone,rackX:r.x})));
 const shelfOrder=[0,5,8,10,13,16,2,4,6,11,14,17,1,3,7,9,12,15];
-for(let li=0;li<levels.length;li++){let l=levels[li];for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]*=3.35;const ix=li===0?[1,5][ji]:shelfOrder[(ji+li-1)%shelfOrder.length];Object.assign(j,slots[ix],{d:[...slots[ix].d]});}}
+for(let li=0;li<levels.length;li++){let l=levels[li],zone=zoneForLevel[li];l.zone=zone;for(let ji=0;ji<l.jobs.length;ji++){let j=l.jobs[ji];j.p[0]=clamp(j.p[0],-6.2,6.2);j.p[1]=j.p[1]*3.35+zoneCenters[zone];const ix=li===0?[1,5][ji]:shelfOrder[(ji+li-1)%shelfOrder.length];Object.assign(j,slots[zone*18+ix],{d:[...slots[zone*18+ix].d]});}}
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
- start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=0;this.z=-13.4;this.angle=0;this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time+180;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
+ start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=0;this.z=zoneCenters[zoneForLevel[level]]-13.4;this.angle=0;this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time+300;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;}
  get job(){return this.jobs[this.index]||null}
  get fork(){return [this.x+Math.sin(this.angle)*1.62,this.z+Math.cos(this.angle)*1.62]}
  local(p){const dx=p[0]-this.x,dz=p[1]-this.z,si=Math.sin(this.angle),co=Math.cos(this.angle);return {side:dx*co-dz*si,forward:dx*si+dz*co}}
@@ -67,5 +70,5 @@ class Sim {
  
  }
 }
-root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards,receivingRacks,slots,shelfHeights};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
+root.WarehouseSim={Sim,levels,barriers,dist,bounds,rackCenters,rackX,guards,receivingRacks,slots,shelfHeights,storageRacks,zoneCenters,rackRows};if(typeof module!=='undefined')module.exports=root.WarehouseSim;
 })(typeof window!=='undefined'?window:globalThis);
