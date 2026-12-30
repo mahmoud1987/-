@@ -25,3 +25,6 @@ The published index.html is self-contained (embedded Three.js r160, Blender asse
 
 ## V27 lighting review
 ACES exposure 1.15, sRGB output, one warm directional light, mild hemisphere and ambient fill, fog exponential density 0.0105 and a single procedural HDR industrial room PMREM. Every GPU quality profile uses PCF soft shadows (512/1024/2048 based on the selected quality); the shadow camera follows the viewed warehouse region with throttled updates. Office glass uses environment reflections without a transmission pass. Simulation and inputs remain unchanged.
+
+## V28 Graphics Foundation Audit
+Explicit mobile DPR limit 1.25 and desktop 1.75; renderer receives already-scaled physical dimensions and sets its internal pixel ratio to 1. Safe procedural PMREM checks core availability and half-float render-target support, with direct PBR lighting fallback. Newly created mesh batches use a narrowly scoped traverse shadow policy, preserving floor/roof non-caster and glass exclusions. Shadow resolution respects GPU maxTextureSize. No addons, simulation or touch/UI changes.

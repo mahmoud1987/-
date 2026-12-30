@@ -9,8 +9,24 @@ const qualityConfig=[{scale:.76,detail:12,view:38},{scale:1,detail:18,view:48},{
 let resolutionFactor=1,perfSamples=0,perfSum=0,perfLast=0,contextLost=false,rawGeneration=0,rawReady=false,graphicsName=gl?'initializing':'canvas2d';
 function resetGraphicsSampling(){resolutionFactor=1;perfSamples=perfSum=perfLast=0}
 function adaptiveRenderScale(now,playing){if(!gl||!playing){perfSamples=perfSum=perfLast=0;return resolutionFactor}if(perfLast){const dt=now-perfLast;if(dt>0&&dt<250){perfSum+=dt;perfSamples++}}perfLast=now;if(perfSamples>=45){const avg=perfSum/perfSamples,target=quality>=2?29:32;if(avg>target*1.17)resolutionFactor=Math.max(.62,resolutionFactor*.9);else if(avg<target*.76)resolutionFactor=Math.min(1,resolutionFactor*1.05);perfSamples=perfSum=0}return resolutionFactor}
-function renderDimensions(now){const w=Math.max(1,canvas.clientWidth||1),h=Math.max(1,canvas.clientHeight||1),base=Math.min(devicePixelRatio||1,gl?qualityConfig[quality].scale:.9),factor=adaptiveRenderScale(now,sim.mode==='playing'),pixelCap=gl?(quality===3?2600000:quality===2?1900000:1350000):800000,scale=Math.min(base*factor,Math.sqrt(pixelCap/(w*h)));return {aspect:w/h,width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))}}
-Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+function isMobileGraphicsDevice(){
+  if(navigator.userAgentData?.mobile===true)return true;
+  if(/Android|iPhone|iPad|iPod|Mobile|IEMobile/i.test(navigator.userAgent||''))return true;
+  const touch=navigator.maxTouchPoints||0,coarse=typeof window.matchMedia==='function'&&window.matchMedia('(pointer: coarse)').matches;
+  return touch>1&&(coarse||/Mac/i.test(navigator.platform||''));
+}
+function renderDimensions(now){
+  const w=Math.max(1,canvas.clientWidth||1),h=Math.max(1,canvas.clientHeight||1);
+  const isMobile=isMobileGraphicsDevice();
+  const pixelRatio=Math.min(Math.max(0.5,Number(window.devicePixelRatio)||1),isMobile?1.25:1.75);
+  const base=Math.min(pixelRatio,gl?qualityConfig[quality].scale:.9);
+  const factor=adaptiveRenderScale(now,sim.mode==='playing');
+  const pixelCap=gl?(quality===3?2600000:quality===2?1900000:1350000):800000;
+  const scale=Math.min(base*factor,Math.sqrt(pixelCap/(w*h)));
+  // Physical pixel dimensions. The Three renderer uses DPR=1 to avoid multiplying again.
+  return {aspect:w/h,width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),pixelRatio};
+}
+Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
 
 let steeringPreference='auto';try{steeringPreference=localStorage.getItem('warehouse-steering')||'auto'}catch{}
 let lang='ar',cameraMode=0,cabYaw=0,cabPitch=-.10,wheelAngle=0,wheelVisual=0,wheelPointer=null,wheelPrev=0,muted=false,soundCtx,motor,gain,last=0,navState='intro',toastTimer,scoreCarry=0;try{lang=localStorage.getItem('warehouse-lang')||'ar';muted=localStorage.getItem('warehouse-muted')==='1'}catch{}
