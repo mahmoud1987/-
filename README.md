@@ -13,3 +13,6 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 - All virtual CCTV views pan and tilt by dragging, with a recenter control.
 - An NPC manager occupies the monitoring desk when playing as worker or forklift driver, cycles virtual cameras, and observes completed tasks.
 - Worker missions alternate inspections and carrying two individual cartons, with pickup, physical held cartons, drop and delivery.
+
+## Visual quality settings (v24)
+Economy, balanced, high and ultra options are available in the opening and pause menus. WebGL adds textured materials, soft distance fog, lighting and floor highlights; high/ultra use a local depth shadow map. Rack braces, package labels, office glazing and moving detailed forklift wheels retain the existing simulation. Devices without the advanced shader fall back to simpler rendering.
