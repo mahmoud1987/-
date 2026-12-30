@@ -29,3 +29,7 @@
 .returning .controls{opacity:.45;pointer-events:none}.returning .controls button{pointer-events:none}.walk-quick button:disabled{opacity:.5;pointer-events:none}
 
 .help-quick{position:absolute;z-index:3;left:12px;top:34%;display:grid;gap:4px;text-align:center;max-width:150px}.help-quick button{font-weight:800;font-size:12px;background:#214b63e8;border:1px solid #79cceb;border-radius:9px;padding:8px 10px;color:#e7f9ff}.help-quick button:disabled{opacity:.75}.help-quick small{font-size:10px;color:#a0edce;background:#0c1928df;border-radius:6px;padding:3px 4px}.walking .help-quick{top:30%}
+
+.manager-walk #exitVehicle,.manager-walk #horn,.manager-walk #steeringMode{display:none}.monitor-top #monitorStand{font-size:11px;padding:6px 9px;border:1px solid #85cbbb;background:#234e48;border-radius:7px;color:#d8fff0}
+
+.monitor-top #monitorCenter{font-size:11px;padding:6px;color:#daf1f9;background:#284757;border:1px solid #6ca3ba;border-radius:7px}
