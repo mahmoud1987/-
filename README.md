@@ -16,3 +16,6 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 
 ## Visual quality settings (v24)
 Economy, balanced, high and ultra options are available in the opening and pause menus. WebGL adds textured materials, soft distance fog, lighting and floor highlights; high/ultra use a local depth shadow map. Rack braces, package labels, office glazing and moving detailed forklift wheels retain the existing simulation. Devices without the advanced shader fall back to simpler rendering.
+
+## Three.js/Blender upgrade (v25)
+Uses the vendored MIT-licensed Three.js r160 renderer with PBR materials, instancing, procedural grain textures, environment reflections and performance-based shadow settings. The beveled forklift and articulated worker geometry are original Blender-authored meshes; their source generator scripts are included. The original game simulation and fallback renderer remain available. All assets are cached for PWA use.
