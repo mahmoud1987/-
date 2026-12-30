@@ -49,7 +49,7 @@ class Sim {
  if(this.secured&&!this.carry&&this.height>=.18){this.carry=true;this.post('pickup','picked');}
  if(this.secured&&!this.carry&&input.back){this.secured=false;this.offset=null;this.post('hint','disengaged');}
  let drive=(input.forward?1:0)-(input.back?1:0);if((this.secured&&!this.carry)||(this.carry&&this.height<.21))drive=0;
- const turn=(input.left?1:0)-(input.right?1:0);
+ const buttons=(input.left?1:0)-(input.right?1:0),turn=buttons||clamp(Number(input.steer)||0,-1,1);
  let max=this.carry?3.6:5,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}const desired=input.brake?0:drive*(drive===-1?2.8:max);
  const a=input.brake||assist?12:drive?5:5.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
  if(turn&&Math.abs(this.v)>.05)this.angle+=turn*Math.sign(this.v)*Math.min(1.5,Math.abs(this.v)*.68)*dt;
