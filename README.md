@@ -6,4 +6,4 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 - Fictional entertainment simulation, not approved industrial operator training.
 
 - Three roles: forklift driver, walking inspector with six checkpoints per stage, or manager monitoring four virtual live CCTV views from a 3D office. NPC workers and forklifts move in designated aisles; all are fictional.
-- Auto return from the map preserves the score and current task.
+- Auto return follows a collision-checked route with an accelerated animated journey, preserving the score and current task.

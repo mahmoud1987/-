@@ -53,6 +53,33 @@ class Sim {
  returnToSafe(){if(this.role==='monitor'){this.monitorZone=-1;this.post('hint','returned');return true}
  if(this.onFoot){const target=this.role==='worker'?this.workerGoal?.p:[this.x,this.z];if(!target)return false;for(const rad of [1.8,2.2,2.8,3.4,4.2,5.2])for(let n=0;n<8;n++){const a=n*Math.PI/4,x=target[0]+Math.sin(a)*rad,z=target[1]+Math.cos(a)*rad;if(!this.walkBlocked(x,z)){this.walkX=x;this.walkZ=z;this.walkAngle=Math.atan2(target[0]-x,target[1]-z);this.walkSpeed=0;this.post('hint','returned');return true}}return false}
  const start=levels[this.level].start;for(const dz of [0,3,-3,6,-6,9,-9]){const x=start[0],z=start[1]+dz;if(!this.collision(x,z,.9)&&!this.npcNear(x,z,.9)&&!this.jobs.slice(this.index+(this.carry?1:0)).some(j=>dist([x,z],j.p)<2)){this.x=x;this.z=z;this.angle=start[2];this.v=0;if(this.secured&&!this.carry){this.secured=false;this.offset=null;this.height=0}this.post('hint','returned');return true}}return false}
+ planReturnPath(from,to,walking){
+  const minX=-20,maxX=20,minZ=-173,maxZ=173,w=maxX-minX+1,h=maxZ-minZ+1,N=w*h;
+  const id=(x,z)=>(z-minZ)*w+x-minX,point=i=>[minX+i%w,minZ+Math.floor(i/w)];
+  const ground=this.jobs.slice(this.index+(this.carry||this.secured?1:0));
+  const blocked=(x,z)=>walking?this.walkBlocked(x,z):!!(this.collision(x,z,.9)||this.npcNear(x,z,.9)||ground.some(j=>dist([x,z],j.p)<1.15));
+  const pad=walking?.32:.9,circles=this.npcs.map(a=>[a.x,a.z,(a.kind==='truck'?1.1:.34)+pad]);
+  for(const j of ground)circles.push([j.p[0],j.p[1],walking?.83:1.15]);
+  if(walking){circles.push([this.x,this.z,1.13]);const load=this.loadPose();if(load&&load.y<1.6)circles.push([load.x,load.z,.9])}
+  const clear=(a,b)=>{if(blocked(...b))return false;const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;
+   for(const [x,z,w,d] of barriers){let lo=0,hi=1;for(const [o,t,mn,mx] of [[a[0],dx,x-w/2-pad,x+w/2+pad],[a[1],dz,z-d/2-pad,z+d/2+pad]]){if(Math.abs(t)<1e-9){if(o<mn||o>mx){lo=2;break}}else{let u=(mn-o)/t,v=(mx-o)/t;if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v);if(lo>hi)break}}if(lo<=hi)return false}
+   for(const [x,z,r] of circles){const t=den?clamp(((x-a[0])*dx+(z-a[1])*dz)/den,0,1):0;if(Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z)<r+.015)return false}return true};
+  if(dist(from,to)<.05)return [from,to];if(clear(from,to))return [from,to];
+  const candidates=p=>{let out=[];for(let x=Math.max(minX,Math.floor(p[0])-3);x<=Math.min(maxX,Math.ceil(p[0])+3);x++)for(let z=Math.max(minZ,Math.floor(p[1])-3);z<=Math.min(maxZ,Math.ceil(p[1])+3);z++)if(!blocked(x,z)&&clear(p,[x,z]))out.push(id(x,z));return out.sort((a,b)=>dist(p,point(a))-dist(p,point(b)))};
+  const starts=candidates(from),goals=new Set(candidates(to));if(!starts.length||!goals.size)return null;
+  let parents=new Int32Array(N);parents.fill(-2);let queue=new Int32Array(N),head=0,tail=0;for(const i of starts){parents[i]=-1;queue[tail++]=i}let end=-1;
+  // Half-metre occupancy raster avoids repeatedly scanning every rack during BFS.
+  const gw=(maxX-minX)*2+1,gh=(maxZ-minZ)*2+1,grid=new Uint8Array(gw*gh);
+  const gindex=(x,z)=>Math.round((z-minZ)*2)*gw+Math.round((x-minX)*2);
+  const paint=(xmin,xmax,zmin,zmax,test)=>{let xa=Math.max(0,Math.ceil((xmin-minX)*2)),xb=Math.min(gw-1,Math.floor((xmax-minX)*2)),za=Math.max(0,Math.ceil((zmin-minZ)*2)),zb=Math.min(gh-1,Math.floor((zmax-minZ)*2));for(let iz=za;iz<=zb;iz++)for(let ix=xa;ix<=xb;ix++)if(test(minX+ix*.5,minZ+iz*.5))grid[iz*gw+ix]=1};
+  for(const [x,z,w,d] of barriers)paint(x-w/2-pad,x+w/2+pad,z-d/2-pad,z+d/2+pad,()=>true);
+  for(const [x,z,r] of circles)paint(x-r,x+r,z-r,z+r,(a,b)=>Math.hypot(a-x,b-z)<r);
+  const isBlocked=i=>{const p=point(i);return grid[gindex(...p)]!==0};
+  while(head<tail){const i=queue[head++];if(goals.has(i)){end=i;break}const [x,z]=point(i);for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx<minX||nx>maxX||nz<minZ||nz>maxZ)continue;let j=id(nx,nz);if(parents[j]!==-2||isBlocked(j)||grid[gindex(x+dx*.5,z+dz*.5)])continue;parents[j]=i;queue[tail++]=j}}
+  if(end<0)return null;let raw=[];for(let i=end;i>=0;i=parents[i])raw.push(point(i));raw.reverse();raw.unshift(from);raw.push(to);
+  // Remove unnecessary turns, only if the entire straight segment remains unobstructed.
+  let path=[raw[0]],i=0;while(i<raw.length-1){let far=raw.length-1;while(far>i+1&&!clear(raw[i],raw[far]))far--;if(!clear(raw[i],raw[far]))return null;path.push(raw[far]);i=far}return path;
+ }
  get workerGoal(){return this.workerTasks[this.workerIndex]||null}
  get inspectReady(){return !!this.workerGoal&&dist([this.walkX,this.walkZ],this.workerGoal.p)<1.6}
  inspect(){if(!this.inspectReady){this.post('hint','workerApproach');return false}this.workerIndex++;this.score+=70;this.post('delivery','workerChecked');if(this.workerIndex===this.workerTasks.length){if(this.free)this.workerIndex=0;else{this.mode='won';this.post('won','won')}}return true}
