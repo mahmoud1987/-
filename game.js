@@ -26,7 +26,10 @@ function renderDimensions(now){
   // Physical pixel dimensions. The Three renderer uses DPR=1 to avoid multiplying again.
   return {aspect:w/h,width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),pixelRatio};
 }
-Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+// === STAGE 1A START ===
+// Task 5: texture diagnostics
+Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',concrete:threeEngine?.concreteStatus||'unavailable',drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+// === STAGE 1A END ===
 
 let steeringPreference='auto';try{steeringPreference=localStorage.getItem('warehouse-steering')||'auto'}catch{}
 let lang='ar',cameraMode=0,cabYaw=0,cabPitch=-.10,wheelAngle=0,wheelVisual=0,wheelPointer=null,wheelPrev=0,muted=false,soundCtx,motor,gain,last=0,navState='intro',toastTimer,scoreCarry=0;try{lang=localStorage.getItem('warehouse-lang')||'ar';muted=localStorage.getItem('warehouse-muted')==='1'}catch{}
@@ -198,6 +201,33 @@ for(const x of [-21,21]){box(wallChunk,x,3.65,0,.14,5.85,8,color(0x747f87));box(
 for(let x=-18;x<=18;x+=4){box(roofChunk,x,6.47,0,4.02,.15,8.03,color(0x717d86));box(roofChunk,x,6.15,0,.18,.18,8,pal.metal);box(roofChunk,x,5.98,0,.55,.07,2.7,pal.white)}
 // Roof trusses and light housings; these are not shadow casters for the simulated interior light.
 for(const z of [-3.8,3.8]){box(roofChunk,0,6.03,z,41,.24,.18,pal.metal);for(let x=-19;x<=19;x+=3.8){box(roofChunk,x,5.79,z,.13,.35,.13,pal.dark)}}
+// === STAGE 1A START ===
+// Task 4: separate emissive LED strips
+let stage1aLED=[];
+for(let x=-18;x<=18;x+=4){
+  box(stage1aLED,x,5.935,0,.44,.018,2.60,pal.white);
+}
+const stage1aLEDM=mesh(stage1aLED);
+stage1aLEDM.noShadow=true;stage1aLEDM.lamp=true;stage1aLEDM.stageLED=true;
+// === STAGE 1A END ===
+// === STAGE 1A START ===
+// Task 7: independent concrete and paint meshes
+let stage1aFloor=[],stage1aPaint=[];
+for(let z=-3;z<=3;z+=2){
+  for(let x=-20;x<=20;x+=2){
+    box(stage1aFloor,x,-.105,z,2.005,.20,2.005,color(0xe6e6e6));
+    if(x<20)box(stage1aPaint,x+1,.001,z,.014,.008,2.0,color(0x667078));
+    box(stage1aPaint,x,.004,z+1,2.0,.008,.014,color(0x667078));
+  }
+  for(const x of [-18.1,-10.75,-7.62,7.62,10.75,18.1])box(stage1aPaint,x,.014,z,.09,.012,2,pal.yellow);
+}
+box(stage1aPaint,0,.016,-.7,.16,.012,1.7,pal.white);
+tri(stage1aPaint,[-.42,.025,.05],[0,.025,.77],[.42,.025,.05],[0,1,0],pal.white);
+for(let x=-6.6;x<=-3.6;x+=.55)box(stage1aPaint,x,.024,2.7,.28,.012,1.15,pal.white);
+const stage1aFloorM=mesh(stage1aFloor),stage1aPaintM=mesh(stage1aPaint);
+stage1aFloorM.noShadow=stage1aPaintM.noShadow=true;
+stage1aFloorM.look='concrete030';stage1aPaintM.look='paint';
+// === STAGE 1A END ===
 const fm=mesh(floorChunk),wm=mesh(wallChunk),rm=mesh(roofChunk);fm.noShadow=wm.noShadow=rm.noShadow=true;fm.look="floor";rm.look="steel";for(let z=-170;z<=174;z+=8)sections.push({z,pose:transform(0,0,z)});
 // End walls and loading doors.
 for(const z of [-174,174]){box(geo,0,.35,z,42,.7,.2,pal.wall);box(geo,0,3.4,z,42,5.4,.16,pal.wall);for(let x=-18;x<=18;x+=6){box(geo,x,2.15,z-Math.sign(z)*.12,3.8,4.3,.12,pal.dark);for(let y=.2;y<4.25;y+=.24)box(geo,x,y,z-Math.sign(z)*.20,3.7,.035,.055,pal.metal)}}
@@ -289,7 +319,15 @@ function frame(now){if(!gl&&!soft)return;if(contextLost){last=now;requestAnimati
  if((sim.onFoot||boardingAnim)&&cameraMode!==3)target=[vx,1.1,vz];if(cameraMode===3){target=[vx+Math.sin(va)*7,(sim.onFoot?1.68:2.10)+Math.sin(cabPitch)*7,vz+Math.cos(va)*7]}let desired=sim.onFoot&&cameraMode===4?[vx+vfx*4.5+vrx*.35,Math.max(2.3,3.0+raiseCam),vz+vfz*4.5+vrz*.35]:cameraMode===3?[vx+fx*(sim.onFoot?.20:.07),sim.onFoot?1.68:2.10,vz+fz*(sim.onFoot?.20:.07)]:cameraMode===2?[vx-vfx*1.8,Math.max(12,16+raiseCam),vz-vfz*1.8]:cameraMode===1?[vx+vrx*6-vfx*2,Math.max(2.6,4+raiseCam),vz+vrz*6-vfz*2]:[vx-vfx*(sim.onFoot?4.5:portrait?9:7)+vrx*(sim.onFoot?.9:2.7),Math.max(2.6,(sim.onFoot?3.3:portrait?6.7:4.7)+raiseCam),vz-vfz*(sim.onFoot?4.5:portrait?9:7)+vrz*(sim.onFoot?.9:2.7)];
 
  if(boardingAnim){const side=boardingAnim.side,sx=Math.cos(sim.angle)*side,sz=-Math.sin(sim.angle)*side;desired=[vx+sx*4.5-Math.sin(sim.angle)*1.4,2.7,vz+sz*4.5-Math.cos(sim.angle)*1.4];target=[vx,1.1+(apose?.y||0),vz]}if(sim.role==='monitor'&&sim.monitorSeated){const z=sim.monitorZone<0?-168:zoneCenters[sim.monitorZone];if(sim.monitorZone<0){desired=[5.7,1.60,-166.73];target=[5.7,1.16,-168.35]}else{const side=sim.monitorZone%2?1:-1;desired=[side*13.8,5.4,z-21];target=[side*14.3,1.0,z+9]}const dx=target[0]-desired[0],dy=target[1]-desired[1],dz=target[2]-desired[2],yaw=Math.atan2(dx,dz)+cabYaw,pitch=Math.max(-1.15,Math.min(1.15,Math.atan2(dy,Math.hypot(dx,dz))+cabPitch+.10)),len=Math.hypot(dx,dy,dz);target=[desired[0]+Math.sin(yaw)*Math.cos(pitch)*len,desired[1]+Math.sin(pitch)*len,desired[2]+Math.cos(yaw)*Math.cos(pitch)*len]}
- if(!camPos)camPos=desired;else camPos=camPos.map((c,i)=>c+(desired[i]-c)*Math.min(1,dt*6));const viewProj=mul(projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target));if(!gl){softVP=viewProj;softEye=camPos;softFaces=[]}draw(warehouse);if(Math.abs(camPos[2]+168)<70){draw(officeMesh);if(gl&&(threeEngine||advanced)&&quality>=1)draw(officeGlass);drawSupervisor()}for(const g of sections)if(Math.abs(g.z-camPos[2])<(gl?qualityConfig[quality].view:36)){draw(fm,g.pose);draw(wm,g.pose);if(cameraMode===3||camPos[1]<5.7)draw(rm,g.pose)}for(const g of rackModels){let d=Math.hypot(g.x-camPos[0],g.z-camPos[2]);if(d<(gl?qualityConfig[quality].detail:15))draw(g.m,g.pose);else if(d<(gl?qualityConfig[quality].view:40))draw(g.far,g.pose)}for(const r of receivingModels)if(Math.hypot(r.x-camPos[0],r.z-camPos[2])<(gl?68:42))draw(receivingMesh,r.pose);for(const a of sim.npcs)if(Math.hypot(a.x-camPos[0],a.z-camPos[2])<(gl?45:28))drawNPC(a);if(!threeEngine&&(!advanced||quality<2))draw(shadow,transform(sim.x,0,sim.z,sim.angle));draw(sim.role==='monitor'||sim.onFoot||boardingAnim?emptyTruck:cameraMode===3?interior:truck,transform(sim.x,0,sim.z,sim.angle));if(cameraMode!==3||sim.onFoot||boardingAnim)drawVehicleWheels(transform(sim.x,0,sim.z,sim.angle),playerWheelPhase);if(boardingAnim||sim.onFoot)drawWalker(!boardingAnim&&cameraMode===3);draw(wheelModel,mul(transform(sim.x,0,sim.z,sim.angle),transform(0,cameraMode===3&&!sim.onFoot?1.42:1.58,cameraMode===3&&!sim.onFoot?.18:.16,-wheelVisual*Math.PI/180)));if(sim.height>1.35)draw(mastExtend,transform(sim.x,sim.height-1.35,sim.z,sim.angle));draw(forks,transform(sim.x,sim.height,sim.z,sim.angle));
+ if(!camPos)camPos=desired;else camPos=camPos.map((c,i)=>c+(desired[i]-c)*Math.min(1,dt*6));const viewProj=mul(projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target));if(!gl){softVP=viewProj;softEye=camPos;softFaces=[]}draw(warehouse);if(Math.abs(camPos[2]+168)<70){draw(officeMesh);if(gl&&(threeEngine||advanced)&&quality>=1)draw(officeGlass);drawSupervisor()}for(const g of sections)if(Math.abs(g.z-camPos[2])<(gl?qualityConfig[quality].view:36)){
+// === STAGE 1A START ===
+// Task 4/7: restrict experimental geometry to the north 24m
+const stage1aAisle=g.z>=-170&&g.z<=-154;
+if(stage1aAisle){draw(stage1aFloorM,g.pose);draw(stage1aPaintM,g.pose)}else draw(fm,g.pose);
+draw(wm,g.pose);
+if(cameraMode===3||camPos[1]<5.7){draw(rm,g.pose);if(stage1aAisle)draw(stage1aLEDM,g.pose)}
+// === STAGE 1A END ===
+}for(const g of rackModels){let d=Math.hypot(g.x-camPos[0],g.z-camPos[2]);if(d<(gl?qualityConfig[quality].detail:15))draw(g.m,g.pose);else if(d<(gl?qualityConfig[quality].view:40))draw(g.far,g.pose)}for(const r of receivingModels)if(Math.hypot(r.x-camPos[0],r.z-camPos[2])<(gl?68:42))draw(receivingMesh,r.pose);for(const a of sim.npcs)if(Math.hypot(a.x-camPos[0],a.z-camPos[2])<(gl?45:28))drawNPC(a);if(!threeEngine&&(!advanced||quality<2))draw(shadow,transform(sim.x,0,sim.z,sim.angle));draw(sim.role==='monitor'||sim.onFoot||boardingAnim?emptyTruck:cameraMode===3?interior:truck,transform(sim.x,0,sim.z,sim.angle));if(cameraMode!==3||sim.onFoot||boardingAnim)drawVehicleWheels(transform(sim.x,0,sim.z,sim.angle),playerWheelPhase);if(boardingAnim||sim.onFoot)drawWalker(!boardingAnim&&cameraMode===3);draw(wheelModel,mul(transform(sim.x,0,sim.z,sim.angle),transform(0,cameraMode===3&&!sim.onFoot?1.42:1.58,cameraMode===3&&!sim.onFoot?.18:.16,-wheelVisual*Math.PI/180)));if(sim.height>1.35)draw(mastExtend,transform(sim.x,sim.height-1.35,sim.z,sim.angle));draw(forks,transform(sim.x,sim.height,sim.z,sim.angle));
  if(sim.role==='worker')for(const c of sim.workerCrates)if(c.state!=='held'&&Math.abs(c.p[1]-camPos[2])<60)draw(workerBoxMesh,transform(c.p[0],0,c.p[1]));
  for(let i=sim.index;i<sim.jobs.length;i++){if(i===sim.index&&(sim.carry||sim.helper?.held))continue;const j=sim.jobs[i];draw(pallet,transform(j.p[0],0,j.p[1],j.rot||0));if(j.damage)draw(damaged,transform(j.p[0],0,j.p[1],j.rot||0))}
  for(const done of sim.completed){draw(pallet,transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}

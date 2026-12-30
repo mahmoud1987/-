@@ -28,3 +28,6 @@ ACES exposure 1.15, sRGB output, one warm directional light, mild hemisphere and
 
 ## V28 Graphics Foundation Audit
 Explicit mobile DPR limit 1.25 and desktop 1.75; renderer receives already-scaled physical dimensions and sets its internal pixel ratio to 1. Safe procedural PMREM checks core availability and half-float render-target support, with direct PBR lighting fallback. Newly created mesh batches use a narrowly scoped traverse shadow policy, preserving floor/roof non-caster and glass exclusions. Shadow resolution respects GPU maxTextureSize. No addons, simulation or touch/UI changes.
+
+## Stage 1A experimental (not production)
+Only north 24 m receives new floor, markings and separate emissive LED strips. Scene lighting and procedural PMREM are tuned for this isolated test build. Existing simulation, models, controls and fallback paths remain unchanged. Concrete030 by ambientCG, CC0: https://ambientcg.com/view?id=Concrete030 (1K JPG Color, NormalGL, Roughness; re-encoded for delivery). All three maps are loaded locally and applied together; on error the previous procedural texture remains. No ESM, no add-ons, no Bloom. 

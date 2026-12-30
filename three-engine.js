@@ -7,6 +7,8 @@ global.createWarehouseThreeRenderer=function(canvas,context){
  const scene=new T.Scene();
  const camera=new T.Camera();camera.matrixAutoUpdate=false;camera.matrixWorldAutoUpdate=false;
  function initStage1Graphics(scene,renderer){
+   // === STAGE 1A START ===
+   // Task 1: renderer foundation (retain physical-pixel sizing)
    renderer.outputColorSpace=T.SRGBColorSpace;
    renderer.toneMapping=T.ACESFilmicToneMapping;
    renderer.toneMappingExposure=1.15;
@@ -16,21 +18,25 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    renderer.shadowMap.needsUpdate=true;
    // game.js/renderDimensions() already supplies physical pixels; never apply device DPR twice.
    renderer.setPixelRatio(1);
-   const industrialBackground=0x8497a3;
+   // === STAGE 1A END ===
+   // === STAGE 1A START ===
+   // Task 2: balanced industrial lighting
+   const industrialBackground=0x8f9ca5;
    renderer.setClearColor(industrialBackground);
    scene.background=new T.Color(industrialBackground);
-   scene.fog=new T.FogExp2(industrialBackground,0.0105);
-   const hemisphere=new T.HemisphereLight(0xddeeff,0xb7a28a,0.85);
-   const ambient=new T.AmbientLight(0xe3edf5,0.13);
-   const sun=new T.DirectionalLight(0xfff1dd,2.65);
+   scene.fog=new T.FogExp2(industrialBackground,0.0065);
+   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,1.05);
+   const ambient=new T.AmbientLight(0xe3edf5,0.10);
+   const sun=new T.DirectionalLight(0xfff5e8,2.35);
    sun.position.set(-16,28,-12);sun.target.position.set(0,0,0);
    sun.castShadow=true;
    Object.assign(sun.shadow.camera,{near:0.8,far:78,left:-24,right:24,bottom:-24,top:24});
    sun.shadow.camera.updateProjectionMatrix();
    const initialShadowSize=Math.min(2048,renderer.capabilities?.maxTextureSize||2048);
    sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);
-   sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.radius=2;
+   sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.03;sun.shadow.radius=2;
    scene.add(hemisphere,ambient,sun,sun.target);
+   // === STAGE 1A END ===
    return sun;
  }
  const sun=initStage1Graphics(scene,renderer);
@@ -54,10 +60,14 @@ global.createWarehouseThreeRenderer=function(canvas,context){
        const c=new T.Color().setRGB(tint[0]*intensity,tint[1]*intensity,tint[2]*intensity);
        const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,0);env.add(mesh);
      }
-     for(const x of [-5,0,5])for(const z of [-7,0,7])panel(1.25,3.6,x,6.82,z,Math.PI/2,0,4.5,[.92,.97,1.0]);
-     panel(4.0,2.4,-7.8,1.1,-3,0,Math.PI/2,1.7,[.83,.92,1.0]);
-     panel(5.0,2.2,7.8,1.1,3,0,-Math.PI/2,1.35,[1.0,.91,.76]);
-     panel(6.0,2.5,0,1.4,-11.8,0,0,1.6,[.91,.97,1.0]);
+     // === STAGE 1A START ===
+     // Task 3: PMREM procedural LED panels
+     for(const x of [-6,-2,2,6])for(const z of [-8,0,8])
+       panel(.62,5.2,x,6.82,z,Math.PI/2,0,5.0,[.94,.97,1.0]);
+     panel(4.0,2.4,-7.8,1.1,-3,0,Math.PI/2,1.25,[.83,.92,1.0]);
+     panel(5.0,2.2,7.8,1.1,3,0,-Math.PI/2,1.15,[1.0,.91,.76]);
+     panel(6.0,2.5,0,1.4,-11.8,0,0,1.4,[.91,.97,1.0]);
+     // === STAGE 1A END ===
      generator=new T.PMREMGenerator(renderer);return generator.fromScene(env,0.045,0.1,60);
    }catch(e){return null}
    finally{generator?.dispose();env.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
@@ -67,11 +77,48 @@ global.createWarehouseThreeRenderer=function(canvas,context){
  const environmentStatus=pmrem?'pmrem-industrial':'direct-light-fallback';
  let rand=3537;function r(){rand=(rand*1664525+1013904223)>>>0;return rand/4294967296}
  function grain(kind){const n=128,bytes=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let i=4*(y*n+x),cloud=Math.sin(x*.17+Math.cos(y*.07))*Math.sin(y*.13+x*.08),v=kind==='floor'?222+cloud*6+(r()-.5)*20:kind==='card'?234+(r()-.5)*17+Math.sin(x*2.5)*3:240+(r()-.5)*7;for(let j=0;j<3;j++)bytes[i+j]=Math.max(0,Math.min(255,v));bytes[i+3]=255}let tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex}
+ // === STAGE 1A START ===
+ // Task 5: local TextureLoader with all-or-nothing fallback
  const textures={floor:grain('floor'),card:grain('card'),generic:grain('generic')};
+ const concreteMaps={},concreteMaterials=new Set();
+ let concreteStatus='loading',concreteDisposed=false;
+ function loadConcrete030(){
+   const loader=new T.TextureLoader(),files={color:'basecolor.jpg',normal:'normal-gl.jpg',roughness:'roughness.jpg'};
+   let remaining=3,failed=false;
+   for(const [kind,file] of Object.entries(files)){
+     loader.load('./assets/concrete030/'+file,tex=>{
+       if(concreteDisposed||failed){tex.dispose();return;}
+       tex.colorSpace=kind==='color'?T.SRGBColorSpace:T.NoColorSpace;
+       tex.wrapS=tex.wrapT=T.RepeatWrapping;
+       tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+       concreteMaps[kind]=tex;
+       if(--remaining===0){concreteStatus='ambientcg-concrete030';for(const mat of concreteMaterials)applyConcrete030(mat);}
+     },undefined,()=>{
+       if(concreteDisposed||failed)return;
+       failed=true;concreteStatus='procedural-fallback';
+       for(const tex of Object.values(concreteMaps))tex.dispose();
+       for(const key of Object.keys(concreteMaps))delete concreteMaps[key];
+     });
+   }
+ }
+ loadConcrete030();
+ // === STAGE 1A END ===
  let meshCache=new WeakMap(),active=new Set(),assets=[],workerAssets=new Map();
  function decode(str,Type){const raw=atob(str),buf=new ArrayBuffer(raw.length),bytes=new Uint8Array(buf);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Type(buf)}
  for(const part of [...global.WarehouseBlenderModel,...(global.WarehouseBlenderWorkers||[])]){let g=new T.BufferGeometry(),raw=decode(part.vertices,Int16Array),positions=new Float32Array(raw.length/2),normals=new Float32Array(raw.length/2);for(let i=0,j=0;i<raw.length;i+=6,j+=3){for(let k=0;k<3;k++){positions[j+k]=raw[i+k]/10000;normals[j+k]=raw[i+k+3]/10000}}g.setAttribute('position',new T.BufferAttribute(positions,3));g.setAttribute('normal',new T.BufferAttribute(normals,3));g.setIndex(new T.BufferAttribute(decode(part.indices,Uint16Array),1));g.computeBoundingSphere();const material=new T.MeshStandardMaterial({color:new T.Color().setRGB(...part.color),metalness:part.metalness,roughness:part.roughness,envMapIntensity:part.metalness>.25?.95:.55,side:T.DoubleSide});if(part.part){for(let v=0;v<4;v++){let mat=v?material.clone():material;if(part.name==='Safety vest')mat.color.setRGB(...[[.92,.57,.022],[.95,.19,.04],[.50,.72,.04],[.82,.67,.05]][v]);else if(part.name==='Skin'&&v)mat.color.setRGB(...[[.60,.36,.23],[.32,.15,.08],[.76,.49,.30],[.20,.08,.04]][v]);else if(part.name==='Uniform'&&v)mat.color.setRGB(...[[.045,.12,.19],[.035,.18,.21],[.105,.15,.22],[.10,.11,.12]][v]);const key=part.part+v;if(!workerAssets.has(key))workerAssets.set(key,[]);workerAssets.get(key).push({g,material:mat,cast:true,receive:true,pool:null,capacity:0})}}else assets.push({g,material,cast:true,receive:true,pool:null,capacity:0})}
  const colorConvert=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+ // === STAGE 1A START ===
+ // Task 6: apply concrete maps only to the experimental floor
+ function applyConcrete030(mat){
+   if(concreteStatus!=='ambientcg-concrete030')return;
+   mat.map=concreteMaps.color;
+   mat.normalMap=concreteMaps.normal;
+   mat.normalScale.set(.28,.28);
+   mat.roughnessMap=concreteMaps.roughness;
+   mat.roughness=.88;mat.metalness=0;
+   mat.envMapIntensity=.65;mat.needsUpdate=true;
+ }
+ // === STAGE 1A END ===
  function fromMesh(m){
   let cached=meshCache.get(m);if(cached)return cached;
   const raw=m.data;if(!raw||!raw.length)return null;
@@ -81,7 +128,16 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   const look=m.look||'generic',alpha=m.transparent||1,glass=alpha<1;
   // Reflection approximation for office glazing without expensive transmission or an extra render pass.
   let mat=new T.MeshStandardMaterial({vertexColors:true,roughness:glass?.13:look==='floor'?.39:look==='steel'?.44:look==='card'?.8:.68,metalness:glass?.12:look==='steel'?.28:look==='floor'?.08:0,envMapIntensity:glass?1.15:look==='floor'?.75:look==='steel'?.8:.32,map:glass?null:look==='floor'?textures.floor:look==='card'?textures.card:textures.generic,side:T.DoubleSide,transparent:glass,opacity:alpha,depthWrite:!glass});
-  if(m.lamp){mat.emissive.setHex(0xffffff);mat.emissiveIntensity=.5}
+  // === STAGE 1A START ===
+  // Task 6: material isolation and LED emissive
+  if(look==='concrete030'){
+    mat.map=textures.floor;mat.roughness=.58;mat.metalness=0;
+    mat.envMapIntensity=.65;concreteMaterials.add(mat);applyConcrete030(mat);
+  }
+  if(look==='paint'){mat.map=null;mat.roughness=.76;mat.metalness=0;}
+  if(m.lamp){mat.emissive.setHex(0xffffff);mat.emissiveIntensity=m.stageLED?2.2:.5;}
+  if(m.stageLED){mat.map=null;mat.roughness=.5;mat.metalness=0;}
+  // === STAGE 1A END ===
   cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0};meshCache.set(m,cached);return cached
  }
  const matrix=new T.Matrix4(),batches=new Map();let currentQuality=-1,currentSize=[0,0],lastCount=0,renderFrame=0,updatedInstances=0,lastShadowEye=null;
@@ -124,6 +180,16 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    for(const [b,poses] of batch)if(poses.length)updateBatch(b,poses,quality);
    renderer.render(scene,camera);lastCount=renderer.info.render.calls;return lastCount
  }
- return {render,dispose(){const geometries=new Set(),materials=new Set();for(const b of [...batches.keys(),...assets,...[...workerAssets.values()].flat()]){if(b.pool){scene.remove(b.pool);b.pool.dispose()}geometries.add(b.g);materials.add(b.material)}for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of Object.values(textures))t.dispose();pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances},get environmentStatus(){return environmentStatus}};
+ return {render,dispose(){const geometries=new Set(),materials=new Set();for(const b of [...batches.keys(),...assets,...[...workerAssets.values()].flat()]){if(b.pool){scene.remove(b.pool);b.pool.dispose()}geometries.add(b.g);materials.add(b.material)}for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
+  // === STAGE 1A START ===
+  // Task 5: dispose locally loaded maps
+concreteDisposed=true;for(const t of [...Object.values(textures),...Object.values(concreteMaps)])t.dispose();concreteMaterials.clear();
+  // === STAGE 1A END ===
+pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances},get environmentStatus(){return environmentStatus},
+  // === STAGE 1A START ===
+  // Task 5: concrete texture status getter
+  get concreteStatus(){return concreteStatus}
+  // === STAGE 1A END ===
+};
 };
 })(window);
