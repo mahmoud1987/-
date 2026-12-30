@@ -43,7 +43,7 @@ for(let li=0;li<levels.length;li++){
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
- start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;this.onFoot=false;this.walkX=this.x;this.walkZ=this.z;this.walkAngle=this.angle;this.walkSpeed=0;this.walkPhase=0;this.role='driver';this.monitorZone=-1;this.monitorSeated=false;this.workerTasks=[];this.workerIndex=0;this.teamDone=0;this.helper=null;this.npcs=this.makeNPCs();}
+ start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;this.onFoot=false;this.walkX=this.x;this.walkZ=this.z;this.walkAngle=this.angle;this.walkSpeed=0;this.walkPhase=0;this.role='driver';this.monitorZone=-1;this.monitorSeated=false;this.workerTasks=[];this.workerIndex=0;this.teamDone=0;this.helper=null;this.supervisor={camera:0,checked:0,t:0,cycle:0};this.npcs=this.makeNPCs();}
  makeNPCs(){const actors=[];for(let i=0;i<zoneCenters.length;i++){const c=zoneCenters[i];for(const side of [-1,1]){
  // 16 workers on each side per zone, spread among four lanes and four longitudinal work bays.
  for(let lane=0;lane<4;lane++)for(let bay=0;bay<4;bay++){const center=c+[-33,-13,13,33][bay]+(lane-1.5)*1.4+(i===0&&side===1&&lane===0&&bay===0?10:0),span=2.6+(lane+bay)%3*.4;actors.push({kind:'worker',x:side*[6.15,11.45,13.1,14.85][lane],z:center+(bay%2?1:-1)*1.2,a:bay%2?Math.PI:0,side,center,phase:i*7+lane*2.3+bay*1.7+side,dir:bay%2?-1:1,span,speed:0})}
@@ -64,7 +64,7 @@ class Sim {
   const blocked=(x,z)=>walking?this.walkBlocked(x,z):!!(this.collision(x,z,.9)||npcList.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?2:.9+.34))||ground.some(j=>dist([x,z],j.p)<1.15)||(opts.avoidPlayer&&dist([x,z],[this.viewX,this.viewZ])<1.6));
   const pad=walking?.32:.9,circles=npcList.map(a=>[a.x,a.z,(a.kind==='truck'?1.1:.34)+pad]);
   if(opts.avoidPlayer)circles.push([this.viewX,this.viewZ,1.60]);for(const j of ground)circles.push([j.p[0],j.p[1],walking?.83:1.15]);
-  if(walking){circles.push([this.x,this.z,1.13]);const load=this.loadPose();if(load&&load.y<1.6)circles.push([load.x,load.z,.9])}
+  if(walking){if(this.role!=='monitor')circles.push([5.7,-166.9,.62]);circles.push([this.x,this.z,1.13]);const load=this.loadPose();if(load&&load.y<1.6)circles.push([load.x,load.z,.9])}
   const clear=(a,b)=>{if(blocked(...b))return false;const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;
    for(const [x,z,w,d] of barriers){let lo=0,hi=1;for(const [o,t,mn,mx] of [[a[0],dx,x-w/2-pad,x+w/2+pad],[a[1],dz,z-d/2-pad,z+d/2+pad]]){if(Math.abs(t)<1e-9){if(o<mn||o>mx){lo=2;break}}else{let u=(mn-o)/t,v=(mx-o)/t;if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v);if(lo>hi)break}}if(lo<=hi)return false}
    for(const [x,z,r] of circles){const t=den?clamp(((x-a[0])*dx+(z-a[1])*dz)/den,0,1):0;if(Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z)<r+.015)return false}return true};
@@ -103,6 +103,7 @@ class Sim {
  finishHelper(h){if(this.helper!==h||this.job!==h.job)return;const j=h.job,a=h.truck;
  this.completed.push({p:[...j.d],y:j.shelf,slot:j.slot,rack:j.rack,type:'delivered',rot:a.a,damage:j.damage,by:'team'});this.teamDone++;this.score+=100+Math.max(0,Math.floor(this.free?0:this.time/12));this.index++;a.center=a.z;a.span=6;a.dir=1;a.loaded=false;this.helper=null;this.post('delivery','helperDelivered');
  if(this.index===this.jobs.length){if(this.free){this.index=0;this.completed=[];this.jobs=makeJobs(levels[(Math.floor(this.elapsed/10))%levels.length].jobs)}else{this.mode='won';this.score+=Math.round(this.health*2+this.time);this.post('won','won')}}}
+ stepSupervisor(dt){if(this.role==='monitor')return;const m=this.supervisor;m.t+=dt;if(m.t<5)return;m.t=0;m.cycle++;let zone=zoneCenters.reduce((best,c,i)=>Math.abs(c-this.viewZ)<Math.abs(zoneCenters[best]-this.viewZ)?i:best,0);m.camera=m.cycle%3===0?(m.camera+1)%4:zone}
  get workerGoal(){return this.workerTasks[this.workerIndex]||null}
  get inspectReady(){return !!this.workerGoal&&dist([this.walkX,this.walkZ],this.workerGoal.p)<1.6}
  inspect(){if(!this.inspectReady){this.post('hint','workerApproach');return false}this.workerIndex++;this.score+=70;this.post('delivery','workerChecked');if(this.workerIndex===this.workerTasks.length){if(this.free)this.workerIndex=0;else{this.mode='won';this.post('won','won')}}return true}
@@ -111,7 +112,7 @@ class Sim {
  get viewAngle(){return this.onFoot?this.walkAngle:this.angle}
  get boardDistance(){return dist([this.walkX,this.walkZ],[this.x,this.z])}
  get canBoard(){return this.onFoot&&this.boardDistance<=2.4}
- walkBlocked(x,z){if(this.npcNear(x,z,.32)||this.collision(x,z,.32)||dist([x,z],[this.x,this.z])<1.13)return true;const ground=[...this.jobs.slice(this.index+((this.carry||this.secured)?1:0)),...this.completed.filter(j=>!j.rack)];const p=this.loadPose();return ground.some(j=>dist([x,z],j.p)<.83)||!!(p&&p.y<1.6&&dist([x,z],[p.x,p.z])<.9)}
+ walkBlocked(x,z){if(this.role!=='monitor'&&dist([x,z],[5.7,-166.9])<.62)return true;if(this.npcNear(x,z,.32)||this.collision(x,z,.32)||dist([x,z],[this.x,this.z])<1.13)return true;const ground=[...this.jobs.slice(this.index+((this.carry||this.secured)?1:0)),...this.completed.filter(j=>!j.rack)];const p=this.loadPose();return ground.some(j=>dist([x,z],j.p)<.83)||!!(p&&p.y<1.6&&dist([x,z],[p.x,p.z])<.9)}
  toggleWalk(){if(this.role!=='driver'||this.mode!=='playing')return false;if(this.onFoot){if(!this.canBoard){this.post('hint','walkBack');return false}this.onFoot=false;this.walkSpeed=0;this.v=0;this.post('hint','boarded');return true}
  if(Math.abs(this.v)>.15){this.post('hint','stopToWalk');return false}
  const si=Math.sin(this.angle),co=Math.cos(this.angle),candidates=[[1.55,-.25],[-1.55,-.25],[1.7,-.9],[-1.7,-.9],[0,-1.7]];
@@ -131,7 +132,7 @@ class Sim {
  get shelfClose(){if(!this.carry||!this.job)return false;const p=this.loadPose();return !!p&&dist([p.x,p.z],this.job.d)<4.0}
  get ready(){if(this.role==='monitor')return this.monitorSeated||dist([this.walkX,this.walkZ],[5.7,-166.7])<1.45;if(this.role==='worker')return this.inspectReady;if(this.onFoot)return this.canBoard;if(this.helper)return false;if(!this.job||Math.abs(this.v)>.8)return false;if(this.carry)return this.inBay&&this.shelfHeightOK;if(this.secured)return false;return this.aligned&&this.height<=.12}
  get hint(){if(this.role==='monitor')return this.monitorSeated?'monitorInfo':this.ready?'deskReady':'deskApproach';if(this.role==='worker')return this.inspectReady?'workerReady':'workerApproach';if(this.onFoot)return this.canBoard?'walkBoard':'walkExplore';if(this.helper)return 'helperWorking';if(this.secured&&!this.carry)return 'raiseLoad';if(this.carry){if(this.shelfClose){if(!this.shelfHeightOK)return (this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf';if(this.inBay)return 'releaseShelf';return 'alignShelf'}if(this.height<.21)return 'raiseMove';return 'drop'}if(this.aligned&&this.height>.12)return 'lowerFork';if(this.ready)return 'readyPick';return 'alignFork'}
- post(type,msg){this.messages.push({type,msg})}
+ post(type,msg){if(type==='delivery'&&this.role!=='monitor')this.supervisor.checked++;this.messages.push({type,msg})}
  action(){if(this.mode!=='playing')return false;if(this.role==='monitor'){if(this.monitorSeated){this.monitorSeated=false;this.monitorZone=-1;this.onFoot=true;this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=0;this.post('hint','deskStand');return true}if(!this.ready){this.post('hint','deskApproach');return false}this.monitorSeated=true;this.onFoot=false;this.monitorZone=-1;this.walkSpeed=0;this.post('hint','deskSit');return true}if(this.role==='worker')return this.inspect();if(this.onFoot)return this.toggleWalk();if(this.helper){this.post('hint','helperWorking');return false}if(!this.job)return false;
  if(this.secured&&!this.carry){this.post('hint','raiseLoad');return false;}
  if(!this.ready){this.post('hint',this.hint);return false;}
@@ -148,7 +149,7 @@ class Sim {
  if(this.cargoCool<=0){this.cargoCool=.75;p.damage=Math.min(3,(p.damage||0)+1);this.cargoHits++;this.health=Math.max(0,this.health-3);this.score=Math.max(0,this.score-5);this.post('cargo',shifted?'cartonhit':'cartonblocked');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}
  }
  step(dt,input){if(this.mode!=='playing')return;dt=clamp(dt,0,.06);this.elapsed+=dt;this.cool=Math.max(0,this.cool-dt);this.cargoCool=Math.max(0,this.cargoCool-dt);this.shelfCool=Math.max(0,this.shelfCool-dt);if(!this.free){this.time=Math.max(0,this.time-dt);if(this.time===0){this.mode='lost';this.post('lost','timeup');return;}}
- this.stepNPC(dt);this.stepHelper(dt);if(this.mode!=='playing'||this.role==='monitor'&&this.monitorSeated)return;
+ this.stepNPC(dt);this.stepHelper(dt);this.stepSupervisor(dt);if(this.mode!=='playing'||this.role==='monitor'&&this.monitorSeated)return;
  if(this.onFoot){this.stepWalk(dt,input);return;}
  const lift=(input.up?1:0)-(input.down?1:0),oldHeight=this.height;this.height=clamp(this.height+lift*dt*.95,0,3.65);
  if(this.carry&&this.shelfClose&&lift&&((oldHeight<=this.targetHeight&&this.height>=this.targetHeight)||(oldHeight>=this.targetHeight&&this.height<=this.targetHeight)))this.height=this.targetHeight;

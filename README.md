@@ -11,3 +11,4 @@ A self-contained WebGL forklift game. Open index.html in a browser or serve with
 - 128 varied workers and 53 NPC forklifts with drivers (181 autonomous people), distributed across four zones with distance-based character detail; request a team driver to load, carry, raise, deliver and credit the active mission.
 - Walkable manager office with entrance, desk seating, stand-up action and virtual CCTV control while seated.
 - All virtual CCTV views pan and tilt by dragging, with a recenter control.
+- An NPC manager occupies the monitoring desk when playing as worker or forklift driver, cycles virtual cameras, and observes completed tasks.
