@@ -4,7 +4,7 @@
 global.createWarehouseThreeRenderer=function(canvas,context){
  const T=global.THREE;if(!T||!global.WarehouseBlenderModel)return null;
  const renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:false,powerPreference:'high-performance'});
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.setClearColor(0x8395a0);
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0x8395a0);
  const scene=new T.Scene();scene.background=new T.Color(0x8497a3);scene.fog=new T.Fog(0x8497a3,27,72);
  const camera=new T.Camera();camera.matrixAutoUpdate=false;camera.matrixWorldAutoUpdate=false;
  const sun=new T.DirectionalLight(0xfff5e4,2.25);sun.position.set(-13,25,-9);sun.shadow.camera.near=1;sun.shadow.camera.far=65;sun.shadow.camera.left=-20;sun.shadow.camera.right=20;sun.shadow.camera.bottom=-20;sun.shadow.camera.top=20;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.00035;sun.shadow.normalBias=.025;sun.shadow.radius=2;scene.add(sun,sun.target);
@@ -31,26 +31,30 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   if(m.lamp){mat.emissive.setHex(0xffffff);mat.emissiveIntensity=.5}
   cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0};meshCache.set(m,cached);return cached
  }
- const matrix=new T.Matrix4();let currentQuality=-1,currentSize=[0,0],lastCount=0;
+ const matrix=new T.Matrix4(),batches=new Map();let currentQuality=-1,currentSize=[0,0],lastCount=0,renderFrame=0,updatedInstances=0,lastShadowEye=null;
  function addBatch(map,b,pose){if(!b)return;let list=map.get(b);if(!list){list=[];map.set(b,list)}list.push(pose)}
  function updateBatch(b,poses,quality){
-  if(!b.pool||b.capacity<poses.length){if(b.pool){scene.remove(b.pool);b.pool.dispose()}b.capacity=Math.max(4,2**Math.ceil(Math.log2(poses.length)));b.pool=new T.InstancedMesh(b.g,b.material,b.capacity);b.pool.instanceMatrix.setUsage(T.DynamicDrawUsage);b.pool.frustumCulled=false;scene.add(b.pool)}
-  let o=b.pool;o.visible=true;o.castShadow=quality>=2&&b.cast;o.receiveShadow=quality>=2&&b.receive;o.count=poses.length;for(let i=0;i<poses.length;i++)o.setMatrixAt(i,matrix.fromArray(poses[i]));o.instanceMatrix.needsUpdate=true;active.add(b)
+  let recreated=false;if(!b.pool||b.capacity<poses.length){if(b.pool){scene.remove(b.pool);b.pool.dispose()}b.capacity=Math.max(4,2**Math.ceil(Math.log2(poses.length)));b.pool=new T.InstancedMesh(b.g,b.material,b.capacity);b.pool.instanceMatrix.setUsage(T.DynamicDrawUsage);b.pool.frustumCulled=false;scene.add(b.pool);recreated=true}
+  let o=b.pool,previous=b.previousCount||0,changed=recreated;const gpu=o.instanceMatrix.array;o.visible=true;o.castShadow=quality>=2&&b.cast;o.receiveShadow=quality>=2&&b.receive;o.count=poses.length;
+  for(let i=0;i<poses.length;i++){const pose=poses[i],base=i*16;let differs=recreated||i>=previous;for(let j=0;!differs&&j<16;j++)if(gpu[base+j]!==Math.fround(pose[j]))differs=true;if(differs){o.setMatrixAt(i,matrix.fromArray(pose));changed=true;updatedInstances++}}
+  if(changed)o.instanceMatrix.needsUpdate=true;b.previousCount=poses.length;active.add(b)
  }
  function render(commands,proj,view,eye,quality,width,height){
    if(currentSize[0]!==width||currentSize[1]!==height){renderer.setSize(width,height,false);currentSize=[width,height]}
-   if(quality!==currentQuality){const sz=quality===3?2048:1024;renderer.shadowMap.enabled=quality>=2;if(sun.shadow.mapSize.x!==sz){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(sz,sz)}sun.castShadow=quality>=2;currentQuality=quality}
+   const qualityChanged=quality!==currentQuality;renderFrame++;updatedInstances=0;if(qualityChanged){const sz=quality===3?2048:1024;renderer.shadowMap.enabled=quality>=2;if(sun.shadow.mapSize.x!==sz){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(sz,sz)}sun.castShadow=quality>=2;currentQuality=quality}
    camera.projectionMatrix.fromArray(proj);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.matrixWorldInverse.fromArray(view);camera.matrixWorld.copy(camera.matrixWorldInverse).invert();camera.matrix.copy(camera.matrixWorld);camera.position.setFromMatrixPosition(camera.matrixWorld);
-   sun.position.set(eye[0]-13,25,eye[2]-9);sun.target.position.set(eye[0],0,eye[2]+6);sun.target.updateMatrixWorld();
-   for(const b of active)if(b.pool)b.pool.visible=false;active.clear();const batch=new Map();
+   // Shadow updates are throttled, but camera movement and quality changes refresh immediately.
+   const shadowMove=!lastShadowEye||Math.hypot(eye[0]-lastShadowEye[0],eye[2]-lastShadowEye[2])>0.75;
+   if(quality>=2&&(qualityChanged||shadowMove||renderFrame%2===0)){sun.position.set(eye[0]-13,25,eye[2]-9);sun.target.position.set(eye[0],0,eye[2]+6);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;lastShadowEye=[eye[0],eye[2]]}else if(quality<2){sun.position.set(eye[0]-13,25,eye[2]-9);sun.target.position.set(eye[0],0,eye[2]+6);sun.target.updateMatrixWorld();lastShadowEye=null;}
+   for(const b of active){if(b.pool)b.pool.visible=false;const poses=batches.get(b);if(poses)poses.length=0}active.clear();const batch=batches;
    for(const {m,pose} of commands){
      if(m.blender&&quality>=1){for(const b of assets)addBatch(batch,b,pose);if(m.driver)addBatch(batch,fromMesh(m.driver),pose)}
      else if(m.workerParts&&quality>=1&&workerAssets.size){for(const key of m.workerParts)for(const b of workerAssets.get(key+(m.workerVariant||0))||[])addBatch(batch,b,pose)}
      else addBatch(batch,fromMesh(m),pose)
    }
-   for(const [b,poses] of batch)updateBatch(b,poses,quality);
+   for(const [b,poses] of batch)if(poses.length)updateBatch(b,poses,quality);
    renderer.render(scene,camera);lastCount=renderer.info.render.calls;return lastCount
  }
- return {render,dispose(){renderer.dispose();pmrem?.dispose()},get info(){return renderer.info},get calls(){return lastCount}};
+ return {render,dispose(){const geometries=new Set(),materials=new Set();for(const b of [...batches.keys(),...assets,...[...workerAssets.values()].flat()]){if(b.pool){scene.remove(b.pool);b.pool.dispose()}geometries.add(b.g);materials.add(b.material)}for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of Object.values(textures))t.dispose();pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances}};
 };
 })(window);

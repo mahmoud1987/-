@@ -19,3 +19,6 @@ Economy, balanced, high and ultra options are available in the opening and pause
 
 ## Three.js/Blender upgrade (v25)
 Uses the vendored MIT-licensed Three.js r160 renderer with PBR materials, instancing, procedural grain textures, environment reflections and performance-based shadow settings. The beveled forklift and articulated worker geometry are original Blender-authored meshes; their source generator scripts are included. The original game simulation and fallback renderer remain available. All assets are cached for PWA use.
+
+## Stage 1 (v26): renderer stability
+The published index.html is self-contained (embedded Three.js r160, Blender assets, renderer, simulation and controls). The editable JS files are retained for maintainability. WebGL 2 is preferred with WebGL 1 and Canvas 2D fallbacks. Adaptive resolution changes only pixel density, not missions or physics. Instanced matrix updates are skipped when unchanged; shadows refresh at a reduced cadence; menu and minimap drawing are throttled. Graphics context loss pauses safely. Inspect the current renderer with window.warehouseGraphicsStatus.
