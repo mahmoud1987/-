@@ -28,7 +28,10 @@ function renderDimensions(now){
 }
 // === STAGE 1A START ===
 // Task 5: texture diagnostics
-Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',concrete:threeEngine?.concreteStatus||'unavailable',drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+// === STAGE 1A-FIX START ===
+// 3: expose actual loaded texture and shadow state
+Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',concrete:threeEngine?.concreteStatus||'unavailable',pbr:threeEngine?.pbrStatus||null,drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+// === STAGE 1A-FIX END ===
 // === STAGE 1A END ===
 
 let steeringPreference='auto';try{steeringPreference=localStorage.getItem('warehouse-steering')||'auto'}catch{}
@@ -37,7 +40,25 @@ const tr={
  ar:{walkControls:['أمام','يسار','خلف','يمين'],cancelReturn:'إلغاء العودة',returnCanceled:'تم إلغاء العودة',returning:'جاري العودة الآلية…',autoReturn:'عودة آلية',returned:'تمت العودة إلى مكان آمن',returnFailed:'لا يوجد مكان آمن قريب',chooseRole:'اختر دورك',driverRole:'سائق الرافعة',workerRole:'عامل مستودع',supervisorWatching:'المراقب يتابع',supervisorChecked:'مهام تمت متابعتها',monitorRole:'مدير المراقبة',crateApproach:'اتجه إلى الكرتون المحدد على الأرض',crateReady:'اقتربت؛ اضغط لالتقاط الكرتون',crateDeliverApproach:'انقل الكرتونتين إلى المكان المحدد',crateDeliverReady:'وصلت؛ سلّم الكرتونتين',cratePicked:'تم التقاط الكرتون',crateDropped:'تم وضع الكرتون على الأرض',cratesDelivered:'تم تسليم الكرتونتين',pickCrate:'التقاط كرتون',deliverCrates:'تسليم الكرتونتين',dropCrate:'وضع كرتون',carriedCrates:'كراتين محمولة',workerApproach:'اتجه إلى علامة الفحص الصفراء',workerReady:'وصلت؛ اضغط فحص',workerChecked:'تم فحص الموقع بنجاح',inspect:'فحص الموقع',monitorInfo:'مراقبة افتراضية لحركة المستودع',deskReady:'أنت قرب الكرسي؛ اضغط للجلوس',deskApproach:'اذهب إلى كرسي المكتب لفتح الكاميرات',deskSit:'جلست في المكتب',deskStand:'قمت من المكتب',sitDesk:'الجلوس على المكتب',standDesk:'القيام من المكتب',office:'مكتب المدير',cameraZone:'كاميرا المنطقة',people:'عمال',vehicles:'رافعات',live:'بث افتراضي مباشر',help:'طلب مساعدة',helperAssigned:'تم تكليف سائق من الفريق',helperUnavailable:'لا توجد رافعة متاحة أو طريق مفتوح الآن',helperWorking:'الفريق ينقل الحمولة',helperDelivered:'الفريق سلّم الحمولة للرف المطلوب',teamDone:'تسليمات الفريق',quality:'جودة الرسوم',qualityNames:['منخفضة','متوسطة','عالية','فائقة'],score:'النقاط',speed:'السرعة',health:'السلامة',map:'خريطة المستودع',openMap:'فتح الخريطة',closeMap:'إغلاق الخريطة',fullMap:'المستودع بالكامل',nearMap:'تكبير المنطقة',walkOut:'نزلت من الرافعة',boarded:'ركبت الرافعة',walkBoard:'اقتربت من الرافعة؛ اضغط للركوب',walkExplore:'تجوّل بحرية؛ الرافعة باللون الأصفر على الخريطة',walkBack:'اقترب من الرافعة أولًا',stopToWalk:'توقف قبل النزول',noExit:'لا يوجد مكان للنزول هنا',walk:'تجول سيرًا',board:'ركوب الرافعة',exitVehicle:'النزول من الرافعة',truckMarker:'الرافعة',run:'جري',distance:'المسافة',regions:{north:'الشمال',middle:'الوسط',south:'الجنوب'},mapPlayer:'موقعك',mapPickup:'حمولة',mapDelivery:'الرف المطلوب',brake:'فرامل',raise:'رفع',lower:'خفض',action:'التقاط / تسليم',welcome:'مهارتك تبدأ من هنا',intro:'التقط البالتة من الأرض، وارفعها ثم انقلها إلى خانة الرف الخضراء. طابق ارتفاع الشوك وافتح التحرير بعد إدخالها. اسحب الشاشة للنظر حولك.',levels:'6 مراحل',mobile:'جوال + كمبيوتر',play:'ابدأ اللعب',free:'لعب حر',disclaimer:'لعبة ترفيهية وليست تدريبًا تشغيليًا معتمدًا.',resume:'متابعة',restart:'إعادة المرحلة',home:'القائمة الرئيسية',next:'المرحلة التالية',finish:'العودة للقائمة',pause:'إيقاف مؤقت',mission:'المهمة',freeplay:'لعب حر',pickup:'التقط الحمولة',deliver:'انقل الحمولة',approach:'اتبع العلامة الصفراء والخريطة',drop:'اتجه نحو الرف الأخضر المطلوب',raiseShelf:'ارفع الشوك إلى الارتفاع المطلوب',lowerShelf:'اخفض الشوك إلى مستوى الرف',alignShelf:'حاذِ الحمولة مع الخانة الخضراء وأدخلها ببطء',releaseShelf:'الحمولة داخل الرف؛ اضغط تحرير',targetShelf:'ارتفاع الشوك المطلوب',floorNames:['الدور الأول','الدور الثاني','الدور الثالث'],readyPick:'الشوك بمحاذاة البالتة؛ اضغط تثبيت',alignFork:'وجّه الشوك تحت البالتة الصفراء وتوقف',lowerFork:'اخفض الشوك إلى مستوى البالتة',raiseLoad:'الحمولة مثبتة؛ اضغط ↑ لرفعها',raiseMove:'ارفع الحمولة قليلًا قبل القيادة',lowerLoad:'داخل منطقة التسليم؛ اخفض الحمولة ↓',releaseLoad:'الحمولة على الأرض؛ اضغط تحرير',engaged:'تم إدخال الشوك؛ ارفع الحمولة',disengaged:'تم سحب الشوك',secureBtn:'تثبيت الحمولة',releaseBtn:'تحرير الحمولة',raiseBtn:'ارفع الشوك ↑',readyDrop:'جاهز! اضغط تسليم',near:'اقترب أكثر بالجزء الأمامي للرافعة وتوقف',picked:'تم التقاط الحمولة!',delivered:'تم التسليم! +100 نقطة ومكافأة',collision:'انتبه! اصطدام',wallhit:'⚠ اصطدام بالحائط',rackhit:'⚠ اصطدام بالرفوف',cartonhit:'📦 اصطدام بالكرتونة! تحركت الحمولة',cartonblocked:'📦 اصطدام بالكرتونة!',timeup:'انتهى الوقت',damage:'انتهت نقاط السلامة',won:'أحسنت! اكتملت المرحلة',lost:'حاول مرة أخرى',best:'أفضل نتيجة',points:'نقطة',total:'النتيجة الإجمالية',complete:'أكملت جميع المراحل!',go:'ابدأ من جديد',guide:'التقط من الأرض، ارفع للارتفاع المحدد، وأدخل الحمولة في الرف الأخضر ثم حرّرها.',paused:'توقف الوقت والحركة أثناء الإيقاف.',cab:'وضع السائق',liftLevel:'ارتفاع الشوك',gear:'الحركة',recenter:'توسيط الرؤية',turnWheel:'لف الدركسيون',horn:'زمارة',wheelMode:'دركسيون',arrowMode:'أسهم',switchControl:'تبديل طريقة التحكم',walkCam:['من الخلف','من الجانب','من الأعلى','من منظور الشخصية','من الأمام'],cam:['كاميرا خلفية','كاميرا جانبية','كاميرا علوية','كاميرا داخلية']},
  en:{walkControls:['Forward','Left','Back','Right'],cancelReturn:'Cancel return',returnCanceled:'Return canceled',returning:'Returning automatically…',autoReturn:'Auto return',returned:'Returned to a safe location',returnFailed:'No safe nearby location',chooseRole:'Choose your role',driverRole:'Forklift driver',workerRole:'Warehouse worker',supervisorWatching:'Supervisor watching',supervisorChecked:'Tasks observed',monitorRole:'Control room manager',crateApproach:'Walk to the marked carton on the floor',crateReady:'Close to carton; press Pick up',crateDeliverApproach:'Carry both cartons to the marked destination',crateDeliverReady:'Arrived; deliver both cartons',cratePicked:'Carton picked up',crateDropped:'Carton placed on floor',cratesDelivered:'Both cartons delivered',pickCrate:'Pick up carton',deliverCrates:'Deliver cartons',dropCrate:'Put carton down',carriedCrates:'Carried cartons',workerApproach:'Walk to the yellow inspection marker',workerReady:'Arrived; press Inspect',workerChecked:'Inspection complete',inspect:'Inspect location',monitorInfo:'Virtual live warehouse surveillance',deskReady:'Near the chair; press Sit',deskApproach:'Walk to the office chair to open the cameras',deskSit:'Seated at the desk',deskStand:'Left the desk',sitDesk:'Sit at desk',standDesk:'Stand up',office:'Manager office',cameraZone:'Zone camera',people:'Workers',vehicles:'Forklifts',live:'VIRTUAL LIVE',help:'Request help',helperAssigned:'A team driver has been assigned',helperUnavailable:'No available forklift or clear route right now',helperWorking:'Team driver is moving the load',helperDelivered:'Team delivered the load to its shelf',teamDone:'Team deliveries',quality:'Graphics quality',qualityNames:['Low','Medium','High','Ultra'],score:'Score',speed:'Speed',health:'Safety',map:'Warehouse map',openMap:'Open map',closeMap:'Close map',fullMap:'Entire warehouse',nearMap:'Zoom to area',walkOut:'You exited the forklift',boarded:'You boarded the forklift',walkBoard:'Close to forklift; press Board',walkExplore:'Walk freely; the forklift is yellow on the map',walkBack:'Approach the forklift first',stopToWalk:'Stop before exiting',noExit:'No room to exit here',walk:'On foot',board:'Board forklift',exitVehicle:'Exit forklift',truckMarker:'Forklift',run:'Run',distance:'Distance',regions:{north:'North',middle:'Center',south:'South'},mapPlayer:'You',mapPickup:'Pickup',mapDelivery:'Target rack',brake:'Brake',raise:'Raise',lower:'Lower',action:'Pick / deliver',welcome:'Your shift starts here',intro:'Pick up the pallet from the floor. Carry it to the green rack slot, match the fork height, enter it and release. Drag the screen to look around.',levels:'6 levels',mobile:'Mobile + PC',play:'Start game',free:'Free play',disclaimer:'Entertainment simulation; not certified operational training.',resume:'Resume',restart:'Restart level',home:'Main menu',next:'Next level',finish:'Back to menu',pause:'Paused',mission:'MISSION',freeplay:'FREE PLAY',pickup:'Pick up pallet',deliver:'Deliver pallet',approach:'Follow the yellow marker and map',drop:'Drive to the highlighted green rack',raiseShelf:'Raise forks to the required shelf height',lowerShelf:'Lower forks to the shelf height',alignShelf:'Align the load and enter the green shelf slowly',releaseShelf:'Load inside shelf; press Release',targetShelf:'Required fork height',floorNames:['Level 1','Level 2','Level 3'],readyPick:'Forks aligned; press Engage',alignFork:'Align forks under the yellow pallet and stop',lowerFork:'Lower the forks to pallet level',raiseLoad:'Engaged; press ↑ to lift the load',raiseMove:'Raise the load slightly before driving',lowerLoad:'In delivery bay; lower the load ↓',releaseLoad:'Load on floor; press Release',engaged:'Forks engaged; raise the load',disengaged:'Forks withdrawn',secureBtn:'Engage pallet',releaseBtn:'Release pallet',raiseBtn:'Raise forks ↑',readyDrop:'Ready! Press Deliver',near:'Bring the forks closer and stop',picked:'Pallet picked up!',delivered:'Delivered! +100 points and bonus',collision:'Watch out! Collision',wallhit:'⚠ Wall collision',rackhit:'⚠ Rack collision',cartonhit:'📦 Cargo collision! Load shifted',cartonblocked:'📦 Cargo collision!',timeup:'Time expired',damage:'Safety points depleted',won:'Great work! Level complete',lost:'Try again',best:'Best score',points:'points',total:'Total score',complete:'All levels complete!',go:'Play again',guide:'Engage on the floor, lift to the required height and release within the green shelf.',paused:'Time and motion stop while paused.',cab:'CAB VIEW',liftLevel:'Fork height',gear:'Gear',recenter:'Center view',turnWheel:'Turn steering wheel',horn:'Horn',wheelMode:'Wheel',arrowMode:'Arrows',switchControl:'Switch steering control',walkCam:['Behind','Side','Overhead','First person','Front'],cam:['Follow camera','Side camera','Overhead camera','Cab camera']}
 };const T=k=>tr[lang][k]||k;function store(k,v){try{localStorage.setItem(k,v)}catch{}}function best(){try{return Number(localStorage.getItem('warehouse-best')||0)}catch{return 0}}function record(){if(scoreCarry+sim.score>best())store('warehouse-best',String(scoreCarry+sim.score))}
-function setQuality(next){quality=gl?Math.max(0,Math.min(3,Number(next)||0)):0;resetGraphicsSampling();store('warehouse-quality',String(quality));paintQuality()}function paintQuality(){const title=T('quality')+': '+tr[lang].qualityNames[quality];$('qualityIntro').textContent=title;$('qualityPause').textContent=title} $('qualityIntro').onclick=$('qualityPause').onclick=()=>setQuality((quality+1)%4);
+// === STAGE 1A-FIX START ===
+// 3: preserve selection of High and show real material/shadow status
+function setQuality(next){quality=gl?Math.max(0,Math.min(3,Number(next)||0)):0;resetGraphicsSampling();store('warehouse-quality',String(quality));paintQuality()}
+function paintQuality(){
+  const title=T('quality')+': '+tr[lang].qualityNames[quality];
+  $('qualityIntro').textContent=$('qualityPause').textContent=title;
+  paintGraphicsDiagnostics();
+}
+function paintGraphicsDiagnostics(){
+  const state=window.warehouseGraphicsStatus,p=state.pbr;
+  const info=p?('PBR '+p.loadedMaps+'/3 · '+(lang==='ar'?'مطبقة ':'applied ')+p.appliedMaps+'/3 · '+(lang==='ar'?'الظل':'Shadow')+' '+(p.shadowEnabled?p.shadowSize:0)+'px'):(lang==='ar'?'عرض احتياطي؛ PBR غير متاح':'Fallback renderer; PBR unavailable');
+  for(const id of ['qualityIntro','qualityPause']){
+    let node=$(id+'Graphics');
+    if(!node){node=document.createElement('small');node.id=id+'Graphics';node.className='graphics-diagnostic';$(id).after(node);}
+    if(node.textContent!==info)node.textContent=info;
+  }
+}
+$('qualityIntro').onclick=$('qualityPause').onclick=()=>setQuality((quality+1)%4);
+// === STAGE 1A-FIX END ===
 function translate(){paintQuality();document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));$('lang').textContent=lang==='ar'?'EN':'ع';$('best').textContent=T('best')+' : '+best()+' '+T('points');updateHUD();if(sim.mode==='paused')showMenu('paused');else if(sim.mode==='won'||sim.mode==='lost')showMenu(sim.mode)}
 $('lang').onclick=()=>{lang=lang==='ar'?'en':'ar';store('warehouse-lang',lang);translate()};
 function initAudio(){if(!soundCtx){try{soundCtx=new (window.AudioContext||window.webkitAudioContext)();motor=soundCtx.createOscillator();motor.type='triangle';gain=soundCtx.createGain();gain.gain.value=0;motor.connect(gain).connect(soundCtx.destination);motor.start()}catch{}}if(soundCtx?.state==='suspended')soundCtx.resume().catch(()=>{})}
@@ -212,21 +233,24 @@ stage1aLEDM.noShadow=true;stage1aLEDM.lamp=true;stage1aLEDM.stageLED=true;
 // === STAGE 1A END ===
 // === STAGE 1A START ===
 // Task 7: independent concrete and paint meshes
+// === STAGE 1A-FIX START ===
+// 2: one continuous slab per 8 m instead of 2 m tiles
 let stage1aFloor=[],stage1aPaint=[];
-for(let z=-3;z<=3;z+=2){
-  for(let x=-20;x<=20;x+=2){
-    box(stage1aFloor,x,-.105,z,2.005,.20,2.005,color(0xe6e6e6));
-    if(x<20)box(stage1aPaint,x+1,.001,z,.014,.008,2.0,color(0x667078));
-    box(stage1aPaint,x,.004,z+1,2.0,.008,.014,color(0x667078));
-  }
+box(stage1aFloor,0,-.105,0,42.005,.20,8.005,color(0xf5f5f5));
+box(stage1aPaint,0,.004,3.995,42,.008,.012,color(0x9da3a7));
+for(let z=-3;z<=3;z+=2)
   for(const x of [-18.1,-10.75,-7.62,7.62,10.75,18.1])box(stage1aPaint,x,.014,z,.09,.012,2,pal.yellow);
-}
+// === STAGE 1A-FIX END ===
 box(stage1aPaint,0,.016,-.7,.16,.012,1.7,pal.white);
 tri(stage1aPaint,[-.42,.025,.05],[0,.025,.77],[.42,.025,.05],[0,1,0],pal.white);
 for(let x=-6.6;x<=-3.6;x+=.55)box(stage1aPaint,x,.024,2.7,.28,.012,1.15,pal.white);
 const stage1aFloorM=mesh(stage1aFloor),stage1aPaintM=mesh(stage1aPaint);
 stage1aFloorM.noShadow=stage1aPaintM.noShadow=true;
 stage1aFloorM.look='concrete030';stage1aPaintM.look='paint';
+// === STAGE 1A-FIX START ===
+// 3: diagnostic tag only
+stage1aFloorM.shadowGroup='floor';
+// === STAGE 1A-FIX END ===
 // === STAGE 1A END ===
 const fm=mesh(floorChunk),wm=mesh(wallChunk),rm=mesh(roofChunk);fm.noShadow=wm.noShadow=rm.noShadow=true;fm.look="floor";rm.look="steel";for(let z=-170;z<=174;z+=8)sections.push({z,pose:transform(0,0,z)});
 // End walls and loading doors.
@@ -250,9 +274,18 @@ for(const z of [-1.27,1.27])for(let y=.5;y<4;y+=1.43){brace(g,[-1.10,y,z],[1.10,
 for(const x of [-1.14,1.14])for(const z of [-1.27,1.27])for(let y=.65;y<4.3;y+=.25)box(g,x+Math.sign(x)*.059,y,z,.012,.032,.040,pal.dark);
 for(let level=0;level<3;level++){let y=.2+level*1.43;for(const xx of [-1.12,1.12]){box(g,xx,y,0,.13,.14,2.55,pal.orange);box(far,xx,y,0,.13,.14,2.55,pal.orange)}box(g,0,y+.08,0,2.13,.065,2.50,pal.metal);for(const x of [-1.195,1.195])for(const z of [-.85,0,.85])box(g,x,y,z,.012,.065,.19,pal.white);for(let i=0;i<3;i++){let h=.59+rnd()*.37;carton(g,0,y+.11+h/2,-.77+i*.77,1.92,h,.70,Math.floor(rnd()*3));if(h<.72&&rnd()<.4)carton(g,0,y+.12+h+.24,-.87+i*.87,1.8,.45,.65,2)}box(far,0,y+.52,0,1.92,.78,2.30,pal.card[level%3])}return {m:mesh(g),far:mesh(far)}}
 const templates=[storageTemplate(),storageTemplate(),storageTemplate()];
+// === STAGE 1A-FIX START ===
+// 3: diagnostic tags only, no rack geometry change
+for(const t of templates){t.m.shadowGroup='rack';t.far.shadowGroup='rack';}
+// === STAGE 1A-FIX END ===
 for(const [i,r] of storageRacks.entries()){rackModels.push({...r,...templates[i%3],pose:transform(r.x,0,r.z)})}
 let rg=[];for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){box(rg,x,2.45,z,.11,4.90,.11,pal.blue);box(rg,x,.18,z,.23,.36,.23,pal.yellow)}for(const h of shelfHeights){box(rg,0,h-.05,0,2.15,.10,2.50,pal.metal);for(const x of [-1.13,1.13])box(rg,x,h-.09,0,.12,.16,2.52,pal.orange)}for(const x of [-1.1,1.1])box(rg,x,4.8,0,.12,.13,2.55,pal.blue);
-const receivingMesh=mesh(rg);receivingMesh.look="steel";const receivingModels=receivingRacks.map(r=>({...r,pose:transform(r.x,0,r.z)}));
+const receivingMesh=mesh(rg);receivingMesh.look="steel";
+// === STAGE 1A-FIX START ===
+// 3: receiving rack shadow diagnostic
+receivingMesh.shadowGroup='rack';
+// === STAGE 1A-FIX END ===
+const receivingModels=receivingRacks.map(r=>({...r,pose:transform(r.x,0,r.z)}));
 let body=[];box(body,0,.39,-.17,1.18,.31,2.03,pal.dark);box(body,0,.68,-.65,1.08,.65,1.00,pal.yellow);ell(body,0,.78,-.82,.58,.35,.33,pal.yellow,10,24);box(body,0,.55,.51,1.12,.46,.67,pal.yellow);box(body,0,.43,-1.16,1.13,.22,.12,pal.rubber);
 let wheelSets=[];for(const [z,r] of [[-.67,.30],[.57,.38]])for(const x of [-.62,.62]){const g=[];cylinder(g,0,0,0,r,.25,pal.rubber,'x',28);cylinder(g,Math.sign(x)*.13,0,0,r*.62,.028,pal.metal,'x',24);cylinder(g,Math.sign(x)*.151,0,0,r*.22,.03,pal.dark,'x',18);for(let j=0;j<18;j++){const t=j*Math.PI/9,base=[];box(base,0,r-.008,0,.225,.028,.071,pal.dark);for(let i=0;i<base.length;i+=9){let c=Math.cos(t),ss=Math.sin(t);g.push(base[i],c*base[i+1]-ss*base[i+2],ss*base[i+1]+c*base[i+2],base[i+3],c*base[i+4]-ss*base[i+5],ss*base[i+4]+c*base[i+5],...base.slice(i+6,i+9))}if(j%3===0)cylinder(g,Math.sign(x)*.17,Math.cos(t)*r*.42,Math.sin(t)*r*.42,.018,.014,pal.dark,'x',8)}wheelSets.push({x,y:r,z,m:mesh(g)})}
 let playerWheelPhase=0;function drawVehicleWheels(root,phase){for(const w of wheelSets)draw(w.m,mul(root,pitchTransform(w.x,w.y,w.z,phase/w.y)))}
@@ -333,7 +366,14 @@ if(cameraMode===3||camPos[1]<5.7){draw(rm,g.pose);if(stage1aAisle)draw(stage1aLE
  for(const done of sim.completed){draw(pallet,transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}
  if(sim.carry){let p=sim.loadPose();if(p){draw(pallet,transform(p.x,p.y,p.z,p.rot));if(sim.job?.damage)draw(damaged,transform(p.x,p.y,p.z,p.rot))}}
  if(sim.goal){const [x,z]=sim.goal;const sy=sim.role==='driver'&&sim.carry&&sim.job?sim.job.shelf:0;draw(sim.carry?markB:markA,transform(x,sy,z));if(sim.carry&&sim.job)draw(shelfMark,transform(sim.job.rackX-sim.job.side*1.22,sy,z));const y=sy+1.75+Math.sin(now/280)*.15;draw(sim.carry?ab:aa,transform(x,y,z,Math.atan2(camPos[0]-x,camPos[2]-z)))}
- if(gl){if(threeEngine){try{threeEngine.render(drawQueue,projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target),camPos,quality,width,height);drawQueue.length=0}catch(e){console.warn("Three.js render fallback",e.message);try{threeEngine.dispose()}catch{}threeEngine=null;rawReady=false;rawGeneration++;canvas.width=width;canvas.height=height;gl.enable(gl.DEPTH_TEST);flushWebGL(viewProj,camPos)}}else flushWebGL(viewProj,camPos)}else softFlush();if(now-prevAngle>100){drawMap();updateHUD();prevAngle=now}requestAnimationFrame(frame)}
+ if(gl){if(threeEngine){try{threeEngine.render(drawQueue,projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target),camPos,quality,width,height);drawQueue.length=0}catch(e){console.warn("Three.js render fallback",e.message);try{threeEngine.dispose()}catch{}threeEngine=null;rawReady=false;rawGeneration++;canvas.width=width;canvas.height=height;gl.enable(gl.DEPTH_TEST);flushWebGL(viewProj,camPos)}}else flushWebGL(viewProj,camPos)}else softFlush();
+// === STAGE 1A-FIX START ===
+// 3: update readout only while quality menu visible
+if(now-prevAngle>100){drawMap();updateHUD();prevAngle=now;
+  if(!$('menu').classList.contains('hidden')||!$('start').classList.contains('hidden'))paintGraphicsDiagnostics();
+}
+// === STAGE 1A-FIX END ===
+requestAnimationFrame(frame)}
 window.addEventListener('contextmenu',e=>e.preventDefault());
 translate();setSound();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

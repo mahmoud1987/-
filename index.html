@@ -1,4 +1,5 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0c1824"><meta name="description" content="لعبة قيادة الرافعة الشوكية ثلاثية الأبعاد"><title>Warehouse Simulator 3D</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0b1622;color:#f7fafc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;overscroll-behavior:none}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}button:focus-visible{outline:2px solid #ffcb4a;outline-offset:2px}#app{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden}#scene{width:100%;height:100%;display:block;position:absolute;inset:0}.top,.hud,.controls,.map,.prompt,.toast{position:absolute;z-index:2}.top{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;direction:ltr}.brand{display:flex;gap:9px;align-items:center;text-shadow:0 2px 4px #000}.mark{font-weight:900;background:#f5b82e;color:#14202b;border-radius:9px;width:48px;height:44px;display:grid;place-content:center;line-height:1;font-size:23px;letter-spacing:-2px;transform:skew(-5deg)}.mark span{font-size:8px;letter-spacing:1px}.brand strong{display:block;font-size:16px;letter-spacing:1.6px}.brand small{display:block;font-size:10px;letter-spacing:3px;color:#f5b82e}.topactions{display:flex;gap:5px}.topactions button{border-radius:9px;background:#0a1626d9;border:1px solid #b3cada40;min-width:42px;height:41px;font-size:19px;font-weight:750}.hud{top:calc(65px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:10px;justify-content:space-between;align-items:start;pointer-events:none}.mission{width:min(288px,60vw);border:1px solid #7990a55c;background:#101f2de6;padding:11px 14px;border-radius:12px;box-shadow:0 4px 20px #0004}.eyebrow{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#f5bb41;margin:0 0 5px}.mission strong{font-size:18px;display:block}.mission p{font-size:12px;color:#d2e0eb;line-height:1.3;margin:4px 0 9px}.progress{height:5px;background:#647a8d65;border-radius:999px;overflow:hidden}.progress i{height:100%;width:0;display:block;background:#f6bb39;transition:width .2s}.missionfooter{font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;font-weight:750;font-size:12px;direction:ltr;margin-top:6px}.stats{display:flex;gap:6px;direction:rtl}.stats>div{background:#111f2ee3;border:1px solid #758a9f55;padding:7px 12px;border-radius:9px;min-width:64px;box-shadow:0 2px 12px #0003}.stats small{color:#b9c9d9;font-size:11px;display:block}.stats b{font-size:20px;display:block;font-variant-numeric:tabular-nums}.stats sup{font-size:9px;color:#b9c9d9}.map{top:50%;right:14px;transform:translateY(-30%);direction:ltr;background:#0a1725ba;border:1px solid #9eb7cb50;border-radius:10px;padding:5px;display:flex;flex-direction:column;align-items:center}.map canvas{width:145px;height:105px}.map span{font-size:10px;color:#bfcfdd}.controls{bottom:calc(18px + env(safe-area-inset-bottom));left:13px;right:13px;display:flex;justify-content:space-between;align-items:end;direction:ltr;gap:8px;pointer-events:none}.controls button{pointer-events:auto}.drive{display:flex;flex-direction:column;align-items:center;gap:6px}.row{display:flex;gap:6px}.control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:13px;background:#111e30cd;border:1.5px solid #94a9c1a0;box-shadow:0 5px 12px #0003;width:64px;height:60px;font-weight:800;font-size:25px;backdrop-filter:blur(6px)}.control small{font-size:10px;font-weight:600;color:#aebfd1}.control.active,.control:active{background:#f9bd37;color:#092030;border-color:#ffecb2;box-shadow:0 0 15px #e5b54355}.control.active small{color:#102030}.operate{display:flex;gap:8px;align-items:end}.liftControls{display:flex;flex-direction:column;gap:6px}.lift{width:56px;height:50px}.action{display:flex;flex-direction:column;justify-content:center;align-items:center;width:113px;height:95px;border:1px solid #ffce64;background:linear-gradient(#fbd14c,#e8a629);border-radius:17px;box-shadow:0 5px 15px #1e1005a0;color:#152031;gap:3px}.action span{font-size:24px}.action strong{font-size:13px}.action small{font-size:10px;font-weight:700}.action.ready{background:linear-gradient(#54dcac,#18a67c);border-color:#a4ffda;color:#071e19;box-shadow:0 0 22px #41fcb355}.brake{width:58px;height:56px;border-color:#fc999496;color:#ffb2ab}.prompt{bottom:calc(153px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:85%;padding:8px 13px;border-radius:20px;background:#0b1c29c7;font-size:13px;color:#fff;pointer-events:none}.toast{top:48%;left:50%;transform:translate(-50%,-50%);max-width:80%;padding:14px 22px;background:#0c2835e8;border:1px solid #52e3b4;border-radius:12px;box-shadow:0 8px 35px #0007;text-align:center;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none}.toast.visible{opacity:1}.modal{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#07142295;backdrop-filter:blur(6px);padding:20px;overflow:auto}.hidden{display:none!important}.sheet{width:min(440px,100%);padding:24px;background:linear-gradient(155deg,#182b3e,#0e1928);border:1px solid #5b768c7a;border-radius:24px;text-align:center;box-shadow:0 22px 60px #0009}.intro-icon{display:inline-grid;place-content:center;height:54px;width:70px;border-radius:16px;background:#f8bd38;color:#19222e;font-size:23px;font-weight:1000;margin-bottom:10px;line-height:1}.intro-icon span{font-size:13px}.sheet h1{font-size:clamp(25px,5.5vw,34px);margin:9px 0}.sheet p:not(.eyebrow){line-height:1.6;color:#bfcfdd;margin:10px 0 16px;font-size:15px}.feature{display:flex;justify-content:center;gap:8px;margin:14px 0}.feature span{font-size:12px;background:#293c4f;border:1px solid #446075;padding:7px 12px;border-radius:999px}.primary,.secondary{width:100%;border-radius:12px;padding:13px 12px;font-size:17px;font-weight:750;margin:5px 0}.primary{background:#ffc541;color:#102031}.secondary{background:#24394c;border:1px solid #48667c}.best{font-size:13px;color:#abd5c0;margin:10px}.disclaimer{font-size:11px;color:#89a2b6}.short h2{margin:10px 0;font-size:29px}
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0c1824"><meta name="description" content="لعبة قيادة الرافعة الشوكية ثلاثية الأبعاد"><title>Warehouse Simulator 3D</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0b1622;color:#f7fafc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;overscroll-behavior:none}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}button:focus-visible{outline:2px solid #ffcb4a;outline-offset:2px}#app{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden}#scene{width:100%;height:100%;display:block;position:absolute;inset:0}.top,.hud,.controls,.map,.prompt,.toast{position:absolute;z-index:2}.top{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;direction:ltr}.brand{display:flex;gap:9px;align-items:center;text-shadow:0 2px 4px #000}.mark{font-weight:900;background:#f5b82e;color:#14202b;border-radius:9px;width:48px;height:44px;display:grid;place-content:center;line-height:1;font-size:23px;letter-spacing:-2px;transform:skew(-5deg)}.mark span{font-size:8px;letter-spacing:1px}.brand strong{display:block;font-size:16px;letter-spacing:1.6px}.brand small{display:block;font-size:10px;letter-spacing:3px;color:#f5b82e}.topactions{display:flex;gap:5px}.topactions button{border-radius:9px;background:#0a1626d9;border:1px solid #b3cada40;min-width:42px;height:41px;font-size:19px;font-weight:750}.hud{top:calc(65px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:10px;justify-content:space-between;align-items:start;pointer-events:none}.mission{width:min(288px,60vw);border:1px solid #7990a55c;background:#101f2de6;padding:11px 14px;border-radius:12px;box-shadow:0 4px 20px #0004}.eyebrow{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#f5bb41;margin:0 0 5px}.mission strong{font-size:18px;display:block}.mission p{font-size:12px;color:#d2e0eb;line-height:1.3;margin:4px 0 9px}.progress{height:5px;background:#647a8d65;border-radius:999px;overflow:hidden}.progress i{height:100%;width:0;display:block;background:#f6bb39;transition:width .2s}.missionfooter{font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;font-weight:750;font-size:12px;direction:ltr;margin-top:6px}.stats{display:flex;gap:6px;direction:rtl}.stats>div{background:#111f2ee3;border:1px solid #758a9f55;padding:7px 12px;border-radius:9px;min-width:64px;box-shadow:0 2px 12px #0003}.stats small{color:#b9c9d9;font-size:11px;display:block}.stats b{font-size:20px;display:block;font-variant-numeric:tabular-nums}.stats sup{font-size:9px;color:#b9c9d9}.map{top:50%;right:14px;transform:translateY(-30%);direction:ltr;background:#0a1725ba;border:1px solid #9eb7cb50;border-radius:10px;padding:5px;display:flex;flex-direction:column;align-items:center}.map canvas{width:145px;height:105px}.map span{font-size:10px;color:#bfcfdd}.controls{bottom:calc(18px + env(safe-area-inset-bottom));left:13px;right:13px;display:flex;justify-content:space-between;align-items:end;direction:ltr;gap:8px;pointer-events:none}.controls button{pointer-events:auto}.drive{display:flex;flex-direction:column;align-items:center;gap:6px}.row{display:flex;gap:6px}.control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:13px;background:#111e30cd;border:1.5px solid #94a9c1a0;box-shadow:0 5px 12px #0003;width:64px;height:60px;font-weight:800;font-size:25px;backdrop-filter:blur(6px)}.control small{font-size:10px;font-weight:600;color:#aebfd1}.control.active,.control:active{background:#f9bd37;color:#092030;border-color:#ffecb2;box-shadow:0 0 15px #e5b54355}.control.active small{color:#102030}.operate{display:flex;gap:8px;align-items:end}.liftControls{display:flex;flex-direction:column;gap:6px}.lift{width:56px;height:50px}.action{display:flex;flex-direction:column;justify-content:center;align-items:center;width:113px;height:95px;border:1px solid #ffce64;background:linear-gradient(#fbd14c,#e8a629);border-radius:17px;box-shadow:0 5px 15px #1e1005a0;color:#152031;gap:3px}.action span{font-size:24px}.action strong{font-size:13px}.action small{font-size:10px;font-weight:700}.action.ready{background:linear-gradient(#54dcac,#18a67c);border-color:#a4ffda;color:#071e19;box-shadow:0 0 22px #41fcb355}.brake{width:58px;height:56px;border-color:#fc999496;color:#ffb2ab}.prompt{bottom:calc(153px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:85%;padding:8px 13px;border-radius:20px;background:#0b1c29c7;font-size:13px;color:#fff;pointer-events:none}.toast{top:48%;left:50%;transform:translate(-50%,-50%);max-width:80%;padding:14px 22px;background:#0c2835e8;border:1px solid #52e3b4;border-radius:12px;box-shadow:0 8px 35px #0007;text-align:center;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none}.toast.visible{opacity:1}.modal{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#07142295;backdrop-filter:blur(6px);padding:20px;overflow:auto}.hidden{display:none!important}.sheet{width:min(440px,100%);padding:24px;background:linear-gradient(155deg,#182b3e,#0e1928);border:1px solid #5b768c7a;border-radius:24px;text-align:center;box-shadow:0 22px 60px #0009}.intro-icon{display:inline-grid;place-content:center;height:54px;width:70px;border-radius:16px;background:#f8bd38;color:#19222e;font-size:23px;font-weight:1000;margin-bottom:10px;line-height:1}.intro-icon span{font-size:13px}.sheet h1{font-size:clamp(25px,5.5vw,34px);margin:9px 0}.sheet p:not(.eyebrow){line-height:1.6;color:#bfcfdd;margin:10px 0 16px;font-size:15px}.feature{display:flex;justify-content:center;gap:8px;margin:14px 0}.feature span{font-size:12px;background:#293c4f;border:1px solid #446075;padding:7px 12px;border-radius:999px}.primary,.secondary{width:100%;border-radius:12px;padding:13px 12px;font-size:17px;font-weight:750;margin:5px 0}.primary{background:#ffc541;color:#102031}.secondary{background:#24394c;border:1px solid #48667c}.best{font-size:13px;color:#abd5c0;margin:10px}.disclaimer{font-size:11px;color:#89a2b6}.short h2{margin:10px 0;font-size:29px}
 @media(max-width:650px){.brand strong{font-size:12px;letter-spacing:1px}.brand small{font-size:8px;letter-spacing:1.8px}.mark{width:37px;height:36px;font-size:19px}.topactions{gap:4px}.topactions button{min-width:36px;height:36px;font-size:16px}.hud{top:calc(55px + env(safe-area-inset-top));left:8px;right:8px;gap:5px}.mission{width:57vw;padding:9px 10px}.mission strong{font-size:15px}.mission p{font-size:11px;margin-bottom:6px}.stats{display:grid;grid-template-columns:1fr;gap:3px}.stats>div{padding:3px 9px;min-width:69px;display:flex;align-items:center;gap:7px;justify-content:space-between}.stats b{font-size:15px}.stats small{font-size:10px}.stats sup{display:none}.map{right:9px;top:30%;transform:none;width:100px}.map canvas{width:90px;height:65px}.map span{font-size:8px}.controls{left:7px;right:7px;bottom:calc(10px + env(safe-area-inset-bottom));gap:4px}.control{width:51px;height:49px;font-size:23px;border-radius:11px}.row,.drive,.liftControls{gap:4px}.lift{width:43px;height:41px}.brake{width:41px;height:44px;font-size:18px}.operate{gap:5px}.action{width:85px;height:76px;border-radius:12px}.action strong{font-size:11px}.action span{font-size:20px}.action small{font-size:8px}.prompt{bottom:calc(122px + env(safe-area-inset-bottom));font-size:12px}.sheet{padding:18px}.modal{padding:12px}}
 @media(max-height:460px) and (orientation:landscape){.top{top:7px}.hud{top:52px}.mission{padding:7px 10px;width:240px}.mission p{margin:3px 0 5px}.stats>div{padding:5px 9px}.map{top:100px;right:10px;transform:none}.map canvas{width:105px;height:76px}.controls{bottom:7px}.control{height:44px;width:50px;font-size:20px}.lift{height:38px;width:46px}.action{height:73px;width:100px}.prompt{bottom:104px}.sheet{padding:13px;max-width:560px}.intro-icon{display:none}.sheet h1{font-size:24px}.sheet p:not(.eyebrow){margin:5px 0}.feature{margin:6px}.primary,.secondary{padding:8px;margin:3px}.best{margin:5px}.disclaimer{font-size:10px}}
 @media(max-width:360px){.control{width:45px;height:46px}.row,.drive,.liftControls{gap:3px}.lift{width:39px;height:40px}.brake{width:38px;height:42px}.action{width:78px;height:73px}.controls{gap:3px;left:5px;right:5px}}
@@ -38,6 +39,60 @@
 
 #workerCarryCount{background:#152637dd;border-radius:7px;padding:4px 7px;color:#ffdb84;font-size:11px}#workerDrop{background:#493923;border-color:#e6bd74;color:#ffe6b4}
 #qualityIntro,#qualityPause{min-height:44px;font-weight:700;letter-spacing:.025em;border-color:#7a93a9;background:linear-gradient(180deg,#334a5d,#1e2e3c);color:#fff}
+
+/* // === STAGE 1A-FIX START ===
+   1: landscape HUD only; keep view and control IDs unchanged. */
+@media (orientation:landscape) and (max-height:520px){
+  #app{--fix-top:46px;--fix-controls:96px}
+  html,body{touch-action:auto}
+  #scene{touch-action:none}
+  .top{top:max(4px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right))}
+  .topactions{gap:4px}
+  .topactions button{min-width:34px;height:34px;font-size:15px}
+  #steeringMode{min-width:36px;font-size:11px}
+  .mark{width:34px;height:34px;font-size:18px}
+  .brand strong{font-size:12px;letter-spacing:.8px}.brand small{font-size:8px;letter-spacing:1.2px}
+  .hud{top:calc(var(--fix-top) + env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));direction:ltr;gap:6px;align-items:flex-start}
+  .mission{order:2;margin-left:auto;width:clamp(180px,36vw,268px);max-width:42%;min-width:0;padding:5px 7px;border-radius:9px;max-height:calc(100dvh - var(--fix-top) - var(--fix-controls) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;touch-action:pan-y;direction:ltr}
+  [dir="rtl"] .mission{direction:rtl}
+  .mission #levelName,.mission #objective,.mission #hint,.mission .supervisor-status,.mission .shelf-target{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;max-width:none;line-height:1.2}
+  .mission .eyebrow{font-size:10px;letter-spacing:0;margin:0 0 3px}
+  .mission strong{font-size:13px}
+  .mission p{font-size:10px;margin:3px 0}
+  .mission .supervisor-status,.mission .shelf-target{font-size:9px;padding:2px 4px;margin:0 0 3px}
+  .mission .progress{height:3px}.missionfooter{font-size:10px;margin-top:3px}
+  .stats{order:1;display:flex;gap:3px;direction:rtl;max-width:35%}
+  .stats>div{min-width:0;width:clamp(43px,8vw,64px);padding:3px 4px;text-align:center;display:block}
+  .stats small{font-size:9px;white-space:nowrap}.stats b{font-size:14px}.stats sup{font-size:7px;display:inline}
+  .map{top:calc(var(--fix-top) + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);width:82px;padding:3px;border-radius:7px}
+  .map canvas{width:74px;height:54px}.map span{font-size:8px;white-space:nowrap}
+  .controls{bottom:max(6px,env(safe-area-inset-bottom));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));z-index:3}
+  .help-quick,.walking .help-quick{top:calc(var(--fix-top) + 43px + env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));max-width:118px}
+  .help-quick button,.walk-quick button{font-size:10px;padding:5px 7px}
+  .help-quick small,.walk-quick span{font-size:9px;padding:2px 4px}
+  .walk-quick{left:max(6px,env(safe-area-inset-left));top:calc(var(--fix-top) + 86px + env(safe-area-inset-top));gap:3px}
+  .prompt,.wheel-mode .prompt,.cab-active .prompt{max-width:34%;bottom:calc(var(--fix-controls) + env(safe-area-inset-bottom));font-size:10px;padding:4px 7px;white-space:normal}
+}
+@media (orientation:landscape) and (max-height:305px){
+  #app{--fix-top:39px;--fix-controls:82px}
+  .topactions button{min-width:29px;height:29px;font-size:14px}.mark{width:29px;height:29px}
+  .top .brand>div:last-child{display:none}
+  .controls .control{height:36px;width:43px;font-size:17px}.controls .lift{height:34px;width:40px}
+  .controls .action{height:64px;width:86px}.controls .action strong{font-size:10px}
+  .mission{padding:4px 6px}.mission .eyebrow{font-size:9px}.mission strong{font-size:12px}
+  .mission p{font-size:10px}.mission .supervisor-status,.mission .shelf-target{font-size:9px;padding:2px 3px}
+  .map{width:76px}.map canvas{width:68px;height:50px}
+  .walk-quick{top:calc(var(--fix-top) + 82px + env(safe-area-inset-top))}
+  .cab-steering{bottom:85px;width:74px}#steeringWheel{width:72px;height:72px}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:550px){
+  .top .brand>div:last-child{display:none}
+  .map{width:62px}.map canvas{width:54px;height:40px}.map span{font-size:7px}
+  .mission{width:42%;max-width:42%}.stats{max-width:34%}
+}
+.graphics-diagnostic{display:block;color:#b7d6df;font-size:10px;line-height:1.35;margin:0 0 4px;overflow-wrap:anywhere;direction:inherit}
+/* // === STAGE 1A-FIX END === */
+
 </style><link rel="manifest" href="manifest.webmanifest"></head><body>
 <main id="app">
 <canvas id="scene" aria-label="مستودع ثلاثي الأبعاد"></canvas>
@@ -84,16 +139,22 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    renderer.setClearColor(industrialBackground);
    scene.background=new T.Color(industrialBackground);
    scene.fog=new T.FogExp2(industrialBackground,0.0065);
-   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,1.05);
-   const ambient=new T.AmbientLight(0xe3edf5,0.10);
-   const sun=new T.DirectionalLight(0xfff5e8,2.35);
-   sun.position.set(-16,28,-12);sun.target.position.set(0,0,0);
+   // === STAGE 1A-FIX START ===
+   // 3: stronger directional contrast without new lights
+   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,.82);
+   const ambient=new T.AmbientLight(0xe3edf5,.08);
+   const sun=new T.DirectionalLight(0xfff5e8,2.65);
+   sun.position.set(-16,24,-12);sun.target.position.set(0,0,0);
+   // === STAGE 1A-FIX END ===
    sun.castShadow=true;
    Object.assign(sun.shadow.camera,{near:0.8,far:78,left:-24,right:24,bottom:-24,top:24});
    sun.shadow.camera.updateProjectionMatrix();
    const initialShadowSize=Math.min(2048,renderer.capabilities?.maxTextureSize||2048);
    sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);
-   sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.03;sun.shadow.radius=2;
+      // === STAGE 1A-FIX START ===
+   // 3: reduce detached contact shadows
+   sun.shadow.bias=-0.00018;sun.shadow.normalBias=.016;sun.shadow.radius=2;
+   // === STAGE 1A-FIX END ===
    scene.add(hemisphere,ambient,sun,sun.target);
    // === STAGE 1A END ===
    return sun;
@@ -149,7 +210,10 @@ global.createWarehouseThreeRenderer=function(canvas,context){
        if(concreteDisposed||failed){tex.dispose();return;}
        tex.colorSpace=kind==='color'?T.SRGBColorSpace:T.NoColorSpace;
        tex.wrapS=tex.wrapT=T.RepeatWrapping;
-       tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+              // === STAGE 1A-FIX START ===
+       // 2: anisotropic filtering at hardware-supported level
+       tex.anisotropy=Math.max(1,Math.min(8,renderer.capabilities.getMaxAnisotropy()||1));
+       // === STAGE 1A-FIX END ===
        concreteMaps[kind]=tex;
        if(--remaining===0){concreteStatus='ambientcg-concrete030';for(const mat of concreteMaterials)applyConcrete030(mat);}
      },undefined,()=>{
@@ -172,10 +236,14 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    if(concreteStatus!=='ambientcg-concrete030')return;
    mat.map=concreteMaps.color;
    mat.normalMap=concreteMaps.normal;
-   mat.normalScale.set(.28,.28);
+   // === STAGE 1A-FIX START ===
+   // 2: polished dielectric concrete with subtler normals
+   mat.normalScale.set(.10,.10);
    mat.roughnessMap=concreteMaps.roughness;
-   mat.roughness=.88;mat.metalness=0;
-   mat.envMapIntensity=.65;mat.needsUpdate=true;
+   mat.color.setRGB(1.42,1.42,1.42);
+   mat.roughness=.48;mat.metalness=0;
+   mat.envMapIntensity=1.10;mat.needsUpdate=true;
+   // === STAGE 1A-FIX END ===
  }
  // === STAGE 1A END ===
  function fromMesh(m){
@@ -183,6 +251,10 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   const raw=m.data;if(!raw||!raw.length)return null;
   const n=raw.length/9,positions=new Float32Array(n*3),normals=new Float32Array(n*3),colors=new Float32Array(n*3),uvs=new Float32Array(n*2);let i=0;
   for(let j=0;j<n;j++,i+=9){let k=j*3;for(let x=0;x<3;x++){positions[k+x]=raw[i+x];normals[k+x]=raw[i+3+x];colors[k+x]=colorConvert(Math.min(1,Math.max(0,raw[i+6+x])))}let nx=Math.abs(raw[i+3]),ny=Math.abs(raw[i+4]),nz=Math.abs(raw[i+5]);if(ny>=nx&&ny>=nz){uvs[j*2]=raw[i]*1.15;uvs[j*2+1]=raw[i+2]*1.15}else if(nx>=nz){uvs[j*2]=raw[i+2]*1.25;uvs[j*2+1]=raw[i+1]*1.25}else{uvs[j*2]=raw[i]*1.25;uvs[j*2+1]=raw[i+1]*1.25}}
+  // === STAGE 1A-FIX START ===
+  // 2: repeat texture every 4 m; maintain continuity across 8 m chunks
+  if(m.look==='concrete030')for(let j=0;j<uvs.length;j++)uvs[j]*=.25/1.15;
+  // === STAGE 1A-FIX END ===
   let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3));g.setAttribute('normal',new T.BufferAttribute(normals,3));g.setAttribute('color',new T.BufferAttribute(colors,3));g.setAttribute('uv',new T.BufferAttribute(uvs,2));g.computeBoundingSphere();
   const look=m.look||'generic',alpha=m.transparent||1,glass=alpha<1;
   // Reflection approximation for office glazing without expensive transmission or an extra render pass.
@@ -191,13 +263,21 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   // Task 6: material isolation and LED emissive
   if(look==='concrete030'){
     mat.map=textures.floor;mat.roughness=.58;mat.metalness=0;
-    mat.envMapIntensity=.65;concreteMaterials.add(mat);applyConcrete030(mat);
+    // === STAGE 1A-FIX START ===
+    // 2: preserve fallback material without misleading PBR status
+    mat.envMapIntensity=.85;
+    // === STAGE 1A-FIX END ===
+    concreteMaterials.add(mat);applyConcrete030(mat);
   }
   if(look==='paint'){mat.map=null;mat.roughness=.76;mat.metalness=0;}
   if(m.lamp){mat.emissive.setHex(0xffffff);mat.emissiveIntensity=m.stageLED?2.2:.5;}
   if(m.stageLED){mat.map=null;mat.roughness=.5;mat.metalness=0;}
   // === STAGE 1A END ===
-  cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0};meshCache.set(m,cached);return cached
+    // === STAGE 1A-FIX START ===
+  // 3: record policy groups for live diagnostics
+  cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0,shadowGroup:m.shadowGroup||(m.blender?'forklift':null)};
+  // === STAGE 1A-FIX END ===
+  meshCache.set(m,cached);return cached
  }
  const matrix=new T.Matrix4(),batches=new Map();let currentQuality=-1,currentSize=[0,0],lastCount=0,renderFrame=0,updatedInstances=0,lastShadowEye=null;
  function addBatch(map,b,pose){if(!b)return;let list=map.get(b);if(!list){list=[];map.set(b,list)}list.push(pose)}
@@ -221,7 +301,13 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    if(currentSize[0]!==width||currentSize[1]!==height){renderer.setSize(width,height,false);currentSize=[width,height]}
    const qualityChanged=quality!==currentQuality;renderFrame++;updatedInstances=0;
    // Keep shadows enabled on every GPU profile; reduce the texture resolution on weaker devices.
-   const requestedShadowSize=quality>=2?2048:quality===1?1024:512,shadowSize=Math.min(requestedShadowSize,renderer.capabilities?.maxTextureSize||requestedShadowSize),shadowSpan=quality>=2?24:quality===1?19:15;
+      // === STAGE 1A-FIX START ===
+   // 3: High remains 2048 when GPU permits; tighten mobile shadow area
+   const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(global.navigator?.userAgent||'')||(global.navigator?.maxTouchPoints>1&&global.matchMedia?.('(pointer:coarse)').matches);
+   const requestedShadowSize=quality>=2?2048:quality===1?1024:512;
+   const shadowSize=Math.min(requestedShadowSize,renderer.capabilities?.maxTextureSize||requestedShadowSize);
+   const shadowSpan=quality>=2?(mobile?18:24):quality===1?(mobile?15:19):15;
+   // === STAGE 1A-FIX END ===
    if(qualityChanged){renderer.shadowMap.enabled=true;if(sun.shadow.mapSize.x!==shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(shadowSize,shadowSize)}Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,bottom:-shadowSpan,top:shadowSpan});sun.shadow.camera.updateProjectionMatrix();sun.castShadow=true;currentQuality=quality}
    camera.projectionMatrix.fromArray(proj);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.matrixWorldInverse.fromArray(view);camera.matrixWorld.copy(camera.matrixWorldInverse).invert();camera.matrix.copy(camera.matrixWorld);camera.position.setFromMatrixPosition(camera.matrixWorld);
    // Follow the viewed region using the camera's forward direction, with texel-grid snapping to reduce shadow shimmer.
@@ -229,10 +315,18 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    const step=2*shadowSpan/shadowSize,fx=Math.round((eye[0]+forwardX*lookAhead)/step)*step,fz=Math.round((eye[2]+forwardZ*lookAhead)/step)*step;
    const shadowMove=!lastShadowEye||Math.hypot(fx-lastShadowEye[0],fz-lastShadowEye[1])>0.75;
    const cadence=quality>=2?2:quality===1?3:4;
-   if(qualityChanged||shadowMove||renderFrame%cadence===0){sun.position.set(fx-16,28,fz-12);sun.target.position.set(fx,0,fz);sun.target.updateMatrixWorld();sun.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;lastShadowEye=[fx,fz]}
+   if(qualityChanged||shadowMove||renderFrame%cadence===0){
+      // === STAGE 1A-FIX START ===
+      // 3: keep moving light at the same tuned elevation
+      sun.position.set(fx-16,24,fz-12);
+      // === STAGE 1A-FIX END ===
+sun.target.position.set(fx,0,fz);sun.target.updateMatrixWorld();sun.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;lastShadowEye=[fx,fz]}
    for(const b of active){if(b.pool)b.pool.visible=false;const poses=batches.get(b);if(poses)poses.length=0}active.clear();const batch=batches;
    for(const {m,pose} of commands){
-     if(m.blender&&quality>=1){for(const b of assets)addBatch(batch,b,pose);if(m.driver)addBatch(batch,fromMesh(m.driver),pose)}
+          // === STAGE 1A-FIX START ===
+     // 3: label existing forklift batches for shadow verification
+if(m.blender&&quality>=1){for(const b of assets){b.shadowGroup='forklift';addBatch(batch,b,pose)}if(m.driver)addBatch(batch,fromMesh(m.driver),pose)}
+     // === STAGE 1A-FIX END ===
      else if(m.workerParts&&quality>=1&&workerAssets.size){for(const key of m.workerParts)for(const b of workerAssets.get(key+(m.workerVariant||0))||[])addBatch(batch,b,pose)}
      else addBatch(batch,fromMesh(m),pose)
    }
@@ -247,7 +341,23 @@ concreteDisposed=true;for(const t of [...Object.values(textures),...Object.value
 pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances},get environmentStatus(){return environmentStatus},
   // === STAGE 1A START ===
   // Task 5: concrete texture status getter
-  get concreteStatus(){return concreteStatus}
+  get concreteStatus(){return concreteStatus},
+  // === STAGE 1A-FIX START ===
+  // 3: runtime checks of textures, rendered shadow map and batches
+  get pbrStatus(){
+    const loadedMaps=['color','normal','roughness'].filter(k=>!!concreteMaps[k]?.image).length;
+    const material=[...concreteMaterials].find(m=>m.map===concreteMaps.color);
+    const appliedMaps=material?Number(material.map===concreteMaps.color)+Number(material.normalMap===concreteMaps.normal)+Number(material.roughnessMap===concreteMaps.roughness):0;
+    const visible=group=>[...active].filter(b=>b.shadowGroup===group&&b.pool?.visible);
+    const receives=group=>{const items=visible(group);return items.length?items.every(b=>b.pool.receiveShadow):null;};
+    const casts=group=>{const items=visible(group);return items.length?items.every(b=>b.pool.castShadow):null;};
+    return {loadedMaps,appliedMaps,anisotropy:concreteMaps.color?.anisotropy||0,
+      shadowEnabled:renderer.shadowMap.enabled&&sun.castShadow,
+      shadowSize:sun.shadow.map?.width||0,configuredShadowSize:sun.shadow.mapSize.x,
+      floorReceives:receives('floor'),rackReceives:receives('rack'),rackCasts:casts('rack'),
+      forkliftReceives:receives('forklift'),forkliftCasts:casts('forklift')};
+  }
+  // === STAGE 1A-FIX END ===
   // === STAGE 1A END ===
 };
 };
@@ -462,7 +572,10 @@ function renderDimensions(now){
 }
 // === STAGE 1A START ===
 // Task 5: texture diagnostics
-Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',concrete:threeEngine?.concreteStatus||'unavailable',drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+// === STAGE 1A-FIX START ===
+// 3: expose actual loaded texture and shadow state
+Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',concrete:threeEngine?.concreteStatus||'unavailable',pbr:threeEngine?.pbrStatus||null,drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+// === STAGE 1A-FIX END ===
 // === STAGE 1A END ===
 
 let steeringPreference='auto';try{steeringPreference=localStorage.getItem('warehouse-steering')||'auto'}catch{}
@@ -471,7 +584,25 @@ const tr={
  ar:{walkControls:['أمام','يسار','خلف','يمين'],cancelReturn:'إلغاء العودة',returnCanceled:'تم إلغاء العودة',returning:'جاري العودة الآلية…',autoReturn:'عودة آلية',returned:'تمت العودة إلى مكان آمن',returnFailed:'لا يوجد مكان آمن قريب',chooseRole:'اختر دورك',driverRole:'سائق الرافعة',workerRole:'عامل مستودع',supervisorWatching:'المراقب يتابع',supervisorChecked:'مهام تمت متابعتها',monitorRole:'مدير المراقبة',crateApproach:'اتجه إلى الكرتون المحدد على الأرض',crateReady:'اقتربت؛ اضغط لالتقاط الكرتون',crateDeliverApproach:'انقل الكرتونتين إلى المكان المحدد',crateDeliverReady:'وصلت؛ سلّم الكرتونتين',cratePicked:'تم التقاط الكرتون',crateDropped:'تم وضع الكرتون على الأرض',cratesDelivered:'تم تسليم الكرتونتين',pickCrate:'التقاط كرتون',deliverCrates:'تسليم الكرتونتين',dropCrate:'وضع كرتون',carriedCrates:'كراتين محمولة',workerApproach:'اتجه إلى علامة الفحص الصفراء',workerReady:'وصلت؛ اضغط فحص',workerChecked:'تم فحص الموقع بنجاح',inspect:'فحص الموقع',monitorInfo:'مراقبة افتراضية لحركة المستودع',deskReady:'أنت قرب الكرسي؛ اضغط للجلوس',deskApproach:'اذهب إلى كرسي المكتب لفتح الكاميرات',deskSit:'جلست في المكتب',deskStand:'قمت من المكتب',sitDesk:'الجلوس على المكتب',standDesk:'القيام من المكتب',office:'مكتب المدير',cameraZone:'كاميرا المنطقة',people:'عمال',vehicles:'رافعات',live:'بث افتراضي مباشر',help:'طلب مساعدة',helperAssigned:'تم تكليف سائق من الفريق',helperUnavailable:'لا توجد رافعة متاحة أو طريق مفتوح الآن',helperWorking:'الفريق ينقل الحمولة',helperDelivered:'الفريق سلّم الحمولة للرف المطلوب',teamDone:'تسليمات الفريق',quality:'جودة الرسوم',qualityNames:['منخفضة','متوسطة','عالية','فائقة'],score:'النقاط',speed:'السرعة',health:'السلامة',map:'خريطة المستودع',openMap:'فتح الخريطة',closeMap:'إغلاق الخريطة',fullMap:'المستودع بالكامل',nearMap:'تكبير المنطقة',walkOut:'نزلت من الرافعة',boarded:'ركبت الرافعة',walkBoard:'اقتربت من الرافعة؛ اضغط للركوب',walkExplore:'تجوّل بحرية؛ الرافعة باللون الأصفر على الخريطة',walkBack:'اقترب من الرافعة أولًا',stopToWalk:'توقف قبل النزول',noExit:'لا يوجد مكان للنزول هنا',walk:'تجول سيرًا',board:'ركوب الرافعة',exitVehicle:'النزول من الرافعة',truckMarker:'الرافعة',run:'جري',distance:'المسافة',regions:{north:'الشمال',middle:'الوسط',south:'الجنوب'},mapPlayer:'موقعك',mapPickup:'حمولة',mapDelivery:'الرف المطلوب',brake:'فرامل',raise:'رفع',lower:'خفض',action:'التقاط / تسليم',welcome:'مهارتك تبدأ من هنا',intro:'التقط البالتة من الأرض، وارفعها ثم انقلها إلى خانة الرف الخضراء. طابق ارتفاع الشوك وافتح التحرير بعد إدخالها. اسحب الشاشة للنظر حولك.',levels:'6 مراحل',mobile:'جوال + كمبيوتر',play:'ابدأ اللعب',free:'لعب حر',disclaimer:'لعبة ترفيهية وليست تدريبًا تشغيليًا معتمدًا.',resume:'متابعة',restart:'إعادة المرحلة',home:'القائمة الرئيسية',next:'المرحلة التالية',finish:'العودة للقائمة',pause:'إيقاف مؤقت',mission:'المهمة',freeplay:'لعب حر',pickup:'التقط الحمولة',deliver:'انقل الحمولة',approach:'اتبع العلامة الصفراء والخريطة',drop:'اتجه نحو الرف الأخضر المطلوب',raiseShelf:'ارفع الشوك إلى الارتفاع المطلوب',lowerShelf:'اخفض الشوك إلى مستوى الرف',alignShelf:'حاذِ الحمولة مع الخانة الخضراء وأدخلها ببطء',releaseShelf:'الحمولة داخل الرف؛ اضغط تحرير',targetShelf:'ارتفاع الشوك المطلوب',floorNames:['الدور الأول','الدور الثاني','الدور الثالث'],readyPick:'الشوك بمحاذاة البالتة؛ اضغط تثبيت',alignFork:'وجّه الشوك تحت البالتة الصفراء وتوقف',lowerFork:'اخفض الشوك إلى مستوى البالتة',raiseLoad:'الحمولة مثبتة؛ اضغط ↑ لرفعها',raiseMove:'ارفع الحمولة قليلًا قبل القيادة',lowerLoad:'داخل منطقة التسليم؛ اخفض الحمولة ↓',releaseLoad:'الحمولة على الأرض؛ اضغط تحرير',engaged:'تم إدخال الشوك؛ ارفع الحمولة',disengaged:'تم سحب الشوك',secureBtn:'تثبيت الحمولة',releaseBtn:'تحرير الحمولة',raiseBtn:'ارفع الشوك ↑',readyDrop:'جاهز! اضغط تسليم',near:'اقترب أكثر بالجزء الأمامي للرافعة وتوقف',picked:'تم التقاط الحمولة!',delivered:'تم التسليم! +100 نقطة ومكافأة',collision:'انتبه! اصطدام',wallhit:'⚠ اصطدام بالحائط',rackhit:'⚠ اصطدام بالرفوف',cartonhit:'📦 اصطدام بالكرتونة! تحركت الحمولة',cartonblocked:'📦 اصطدام بالكرتونة!',timeup:'انتهى الوقت',damage:'انتهت نقاط السلامة',won:'أحسنت! اكتملت المرحلة',lost:'حاول مرة أخرى',best:'أفضل نتيجة',points:'نقطة',total:'النتيجة الإجمالية',complete:'أكملت جميع المراحل!',go:'ابدأ من جديد',guide:'التقط من الأرض، ارفع للارتفاع المحدد، وأدخل الحمولة في الرف الأخضر ثم حرّرها.',paused:'توقف الوقت والحركة أثناء الإيقاف.',cab:'وضع السائق',liftLevel:'ارتفاع الشوك',gear:'الحركة',recenter:'توسيط الرؤية',turnWheel:'لف الدركسيون',horn:'زمارة',wheelMode:'دركسيون',arrowMode:'أسهم',switchControl:'تبديل طريقة التحكم',walkCam:['من الخلف','من الجانب','من الأعلى','من منظور الشخصية','من الأمام'],cam:['كاميرا خلفية','كاميرا جانبية','كاميرا علوية','كاميرا داخلية']},
  en:{walkControls:['Forward','Left','Back','Right'],cancelReturn:'Cancel return',returnCanceled:'Return canceled',returning:'Returning automatically…',autoReturn:'Auto return',returned:'Returned to a safe location',returnFailed:'No safe nearby location',chooseRole:'Choose your role',driverRole:'Forklift driver',workerRole:'Warehouse worker',supervisorWatching:'Supervisor watching',supervisorChecked:'Tasks observed',monitorRole:'Control room manager',crateApproach:'Walk to the marked carton on the floor',crateReady:'Close to carton; press Pick up',crateDeliverApproach:'Carry both cartons to the marked destination',crateDeliverReady:'Arrived; deliver both cartons',cratePicked:'Carton picked up',crateDropped:'Carton placed on floor',cratesDelivered:'Both cartons delivered',pickCrate:'Pick up carton',deliverCrates:'Deliver cartons',dropCrate:'Put carton down',carriedCrates:'Carried cartons',workerApproach:'Walk to the yellow inspection marker',workerReady:'Arrived; press Inspect',workerChecked:'Inspection complete',inspect:'Inspect location',monitorInfo:'Virtual live warehouse surveillance',deskReady:'Near the chair; press Sit',deskApproach:'Walk to the office chair to open the cameras',deskSit:'Seated at the desk',deskStand:'Left the desk',sitDesk:'Sit at desk',standDesk:'Stand up',office:'Manager office',cameraZone:'Zone camera',people:'Workers',vehicles:'Forklifts',live:'VIRTUAL LIVE',help:'Request help',helperAssigned:'A team driver has been assigned',helperUnavailable:'No available forklift or clear route right now',helperWorking:'Team driver is moving the load',helperDelivered:'Team delivered the load to its shelf',teamDone:'Team deliveries',quality:'Graphics quality',qualityNames:['Low','Medium','High','Ultra'],score:'Score',speed:'Speed',health:'Safety',map:'Warehouse map',openMap:'Open map',closeMap:'Close map',fullMap:'Entire warehouse',nearMap:'Zoom to area',walkOut:'You exited the forklift',boarded:'You boarded the forklift',walkBoard:'Close to forklift; press Board',walkExplore:'Walk freely; the forklift is yellow on the map',walkBack:'Approach the forklift first',stopToWalk:'Stop before exiting',noExit:'No room to exit here',walk:'On foot',board:'Board forklift',exitVehicle:'Exit forklift',truckMarker:'Forklift',run:'Run',distance:'Distance',regions:{north:'North',middle:'Center',south:'South'},mapPlayer:'You',mapPickup:'Pickup',mapDelivery:'Target rack',brake:'Brake',raise:'Raise',lower:'Lower',action:'Pick / deliver',welcome:'Your shift starts here',intro:'Pick up the pallet from the floor. Carry it to the green rack slot, match the fork height, enter it and release. Drag the screen to look around.',levels:'6 levels',mobile:'Mobile + PC',play:'Start game',free:'Free play',disclaimer:'Entertainment simulation; not certified operational training.',resume:'Resume',restart:'Restart level',home:'Main menu',next:'Next level',finish:'Back to menu',pause:'Paused',mission:'MISSION',freeplay:'FREE PLAY',pickup:'Pick up pallet',deliver:'Deliver pallet',approach:'Follow the yellow marker and map',drop:'Drive to the highlighted green rack',raiseShelf:'Raise forks to the required shelf height',lowerShelf:'Lower forks to the shelf height',alignShelf:'Align the load and enter the green shelf slowly',releaseShelf:'Load inside shelf; press Release',targetShelf:'Required fork height',floorNames:['Level 1','Level 2','Level 3'],readyPick:'Forks aligned; press Engage',alignFork:'Align forks under the yellow pallet and stop',lowerFork:'Lower the forks to pallet level',raiseLoad:'Engaged; press ↑ to lift the load',raiseMove:'Raise the load slightly before driving',lowerLoad:'In delivery bay; lower the load ↓',releaseLoad:'Load on floor; press Release',engaged:'Forks engaged; raise the load',disengaged:'Forks withdrawn',secureBtn:'Engage pallet',releaseBtn:'Release pallet',raiseBtn:'Raise forks ↑',readyDrop:'Ready! Press Deliver',near:'Bring the forks closer and stop',picked:'Pallet picked up!',delivered:'Delivered! +100 points and bonus',collision:'Watch out! Collision',wallhit:'⚠ Wall collision',rackhit:'⚠ Rack collision',cartonhit:'📦 Cargo collision! Load shifted',cartonblocked:'📦 Cargo collision!',timeup:'Time expired',damage:'Safety points depleted',won:'Great work! Level complete',lost:'Try again',best:'Best score',points:'points',total:'Total score',complete:'All levels complete!',go:'Play again',guide:'Engage on the floor, lift to the required height and release within the green shelf.',paused:'Time and motion stop while paused.',cab:'CAB VIEW',liftLevel:'Fork height',gear:'Gear',recenter:'Center view',turnWheel:'Turn steering wheel',horn:'Horn',wheelMode:'Wheel',arrowMode:'Arrows',switchControl:'Switch steering control',walkCam:['Behind','Side','Overhead','First person','Front'],cam:['Follow camera','Side camera','Overhead camera','Cab camera']}
 };const T=k=>tr[lang][k]||k;function store(k,v){try{localStorage.setItem(k,v)}catch{}}function best(){try{return Number(localStorage.getItem('warehouse-best')||0)}catch{return 0}}function record(){if(scoreCarry+sim.score>best())store('warehouse-best',String(scoreCarry+sim.score))}
-function setQuality(next){quality=gl?Math.max(0,Math.min(3,Number(next)||0)):0;resetGraphicsSampling();store('warehouse-quality',String(quality));paintQuality()}function paintQuality(){const title=T('quality')+': '+tr[lang].qualityNames[quality];$('qualityIntro').textContent=title;$('qualityPause').textContent=title} $('qualityIntro').onclick=$('qualityPause').onclick=()=>setQuality((quality+1)%4);
+// === STAGE 1A-FIX START ===
+// 3: preserve selection of High and show real material/shadow status
+function setQuality(next){quality=gl?Math.max(0,Math.min(3,Number(next)||0)):0;resetGraphicsSampling();store('warehouse-quality',String(quality));paintQuality()}
+function paintQuality(){
+  const title=T('quality')+': '+tr[lang].qualityNames[quality];
+  $('qualityIntro').textContent=$('qualityPause').textContent=title;
+  paintGraphicsDiagnostics();
+}
+function paintGraphicsDiagnostics(){
+  const state=window.warehouseGraphicsStatus,p=state.pbr;
+  const info=p?('PBR '+p.loadedMaps+'/3 · '+(lang==='ar'?'مطبقة ':'applied ')+p.appliedMaps+'/3 · '+(lang==='ar'?'الظل':'Shadow')+' '+(p.shadowEnabled?p.shadowSize:0)+'px'):(lang==='ar'?'عرض احتياطي؛ PBR غير متاح':'Fallback renderer; PBR unavailable');
+  for(const id of ['qualityIntro','qualityPause']){
+    let node=$(id+'Graphics');
+    if(!node){node=document.createElement('small');node.id=id+'Graphics';node.className='graphics-diagnostic';$(id).after(node);}
+    if(node.textContent!==info)node.textContent=info;
+  }
+}
+$('qualityIntro').onclick=$('qualityPause').onclick=()=>setQuality((quality+1)%4);
+// === STAGE 1A-FIX END ===
 function translate(){paintQuality();document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));$('lang').textContent=lang==='ar'?'EN':'ع';$('best').textContent=T('best')+' : '+best()+' '+T('points');updateHUD();if(sim.mode==='paused')showMenu('paused');else if(sim.mode==='won'||sim.mode==='lost')showMenu(sim.mode)}
 $('lang').onclick=()=>{lang=lang==='ar'?'en':'ar';store('warehouse-lang',lang);translate()};
 function initAudio(){if(!soundCtx){try{soundCtx=new (window.AudioContext||window.webkitAudioContext)();motor=soundCtx.createOscillator();motor.type='triangle';gain=soundCtx.createGain();gain.gain.value=0;motor.connect(gain).connect(soundCtx.destination);motor.start()}catch{}}if(soundCtx?.state==='suspended')soundCtx.resume().catch(()=>{})}
@@ -646,21 +777,24 @@ stage1aLEDM.noShadow=true;stage1aLEDM.lamp=true;stage1aLEDM.stageLED=true;
 // === STAGE 1A END ===
 // === STAGE 1A START ===
 // Task 7: independent concrete and paint meshes
+// === STAGE 1A-FIX START ===
+// 2: one continuous slab per 8 m instead of 2 m tiles
 let stage1aFloor=[],stage1aPaint=[];
-for(let z=-3;z<=3;z+=2){
-  for(let x=-20;x<=20;x+=2){
-    box(stage1aFloor,x,-.105,z,2.005,.20,2.005,color(0xe6e6e6));
-    if(x<20)box(stage1aPaint,x+1,.001,z,.014,.008,2.0,color(0x667078));
-    box(stage1aPaint,x,.004,z+1,2.0,.008,.014,color(0x667078));
-  }
+box(stage1aFloor,0,-.105,0,42.005,.20,8.005,color(0xf5f5f5));
+box(stage1aPaint,0,.004,3.995,42,.008,.012,color(0x9da3a7));
+for(let z=-3;z<=3;z+=2)
   for(const x of [-18.1,-10.75,-7.62,7.62,10.75,18.1])box(stage1aPaint,x,.014,z,.09,.012,2,pal.yellow);
-}
+// === STAGE 1A-FIX END ===
 box(stage1aPaint,0,.016,-.7,.16,.012,1.7,pal.white);
 tri(stage1aPaint,[-.42,.025,.05],[0,.025,.77],[.42,.025,.05],[0,1,0],pal.white);
 for(let x=-6.6;x<=-3.6;x+=.55)box(stage1aPaint,x,.024,2.7,.28,.012,1.15,pal.white);
 const stage1aFloorM=mesh(stage1aFloor),stage1aPaintM=mesh(stage1aPaint);
 stage1aFloorM.noShadow=stage1aPaintM.noShadow=true;
 stage1aFloorM.look='concrete030';stage1aPaintM.look='paint';
+// === STAGE 1A-FIX START ===
+// 3: diagnostic tag only
+stage1aFloorM.shadowGroup='floor';
+// === STAGE 1A-FIX END ===
 // === STAGE 1A END ===
 const fm=mesh(floorChunk),wm=mesh(wallChunk),rm=mesh(roofChunk);fm.noShadow=wm.noShadow=rm.noShadow=true;fm.look="floor";rm.look="steel";for(let z=-170;z<=174;z+=8)sections.push({z,pose:transform(0,0,z)});
 // End walls and loading doors.
@@ -684,9 +818,18 @@ for(const z of [-1.27,1.27])for(let y=.5;y<4;y+=1.43){brace(g,[-1.10,y,z],[1.10,
 for(const x of [-1.14,1.14])for(const z of [-1.27,1.27])for(let y=.65;y<4.3;y+=.25)box(g,x+Math.sign(x)*.059,y,z,.012,.032,.040,pal.dark);
 for(let level=0;level<3;level++){let y=.2+level*1.43;for(const xx of [-1.12,1.12]){box(g,xx,y,0,.13,.14,2.55,pal.orange);box(far,xx,y,0,.13,.14,2.55,pal.orange)}box(g,0,y+.08,0,2.13,.065,2.50,pal.metal);for(const x of [-1.195,1.195])for(const z of [-.85,0,.85])box(g,x,y,z,.012,.065,.19,pal.white);for(let i=0;i<3;i++){let h=.59+rnd()*.37;carton(g,0,y+.11+h/2,-.77+i*.77,1.92,h,.70,Math.floor(rnd()*3));if(h<.72&&rnd()<.4)carton(g,0,y+.12+h+.24,-.87+i*.87,1.8,.45,.65,2)}box(far,0,y+.52,0,1.92,.78,2.30,pal.card[level%3])}return {m:mesh(g),far:mesh(far)}}
 const templates=[storageTemplate(),storageTemplate(),storageTemplate()];
+// === STAGE 1A-FIX START ===
+// 3: diagnostic tags only, no rack geometry change
+for(const t of templates){t.m.shadowGroup='rack';t.far.shadowGroup='rack';}
+// === STAGE 1A-FIX END ===
 for(const [i,r] of storageRacks.entries()){rackModels.push({...r,...templates[i%3],pose:transform(r.x,0,r.z)})}
 let rg=[];for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){box(rg,x,2.45,z,.11,4.90,.11,pal.blue);box(rg,x,.18,z,.23,.36,.23,pal.yellow)}for(const h of shelfHeights){box(rg,0,h-.05,0,2.15,.10,2.50,pal.metal);for(const x of [-1.13,1.13])box(rg,x,h-.09,0,.12,.16,2.52,pal.orange)}for(const x of [-1.1,1.1])box(rg,x,4.8,0,.12,.13,2.55,pal.blue);
-const receivingMesh=mesh(rg);receivingMesh.look="steel";const receivingModels=receivingRacks.map(r=>({...r,pose:transform(r.x,0,r.z)}));
+const receivingMesh=mesh(rg);receivingMesh.look="steel";
+// === STAGE 1A-FIX START ===
+// 3: receiving rack shadow diagnostic
+receivingMesh.shadowGroup='rack';
+// === STAGE 1A-FIX END ===
+const receivingModels=receivingRacks.map(r=>({...r,pose:transform(r.x,0,r.z)}));
 let body=[];box(body,0,.39,-.17,1.18,.31,2.03,pal.dark);box(body,0,.68,-.65,1.08,.65,1.00,pal.yellow);ell(body,0,.78,-.82,.58,.35,.33,pal.yellow,10,24);box(body,0,.55,.51,1.12,.46,.67,pal.yellow);box(body,0,.43,-1.16,1.13,.22,.12,pal.rubber);
 let wheelSets=[];for(const [z,r] of [[-.67,.30],[.57,.38]])for(const x of [-.62,.62]){const g=[];cylinder(g,0,0,0,r,.25,pal.rubber,'x',28);cylinder(g,Math.sign(x)*.13,0,0,r*.62,.028,pal.metal,'x',24);cylinder(g,Math.sign(x)*.151,0,0,r*.22,.03,pal.dark,'x',18);for(let j=0;j<18;j++){const t=j*Math.PI/9,base=[];box(base,0,r-.008,0,.225,.028,.071,pal.dark);for(let i=0;i<base.length;i+=9){let c=Math.cos(t),ss=Math.sin(t);g.push(base[i],c*base[i+1]-ss*base[i+2],ss*base[i+1]+c*base[i+2],base[i+3],c*base[i+4]-ss*base[i+5],ss*base[i+4]+c*base[i+5],...base.slice(i+6,i+9))}if(j%3===0)cylinder(g,Math.sign(x)*.17,Math.cos(t)*r*.42,Math.sin(t)*r*.42,.018,.014,pal.dark,'x',8)}wheelSets.push({x,y:r,z,m:mesh(g)})}
 let playerWheelPhase=0;function drawVehicleWheels(root,phase){for(const w of wheelSets)draw(w.m,mul(root,pitchTransform(w.x,w.y,w.z,phase/w.y)))}
@@ -767,7 +910,14 @@ if(cameraMode===3||camPos[1]<5.7){draw(rm,g.pose);if(stage1aAisle)draw(stage1aLE
  for(const done of sim.completed){draw(pallet,transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}
  if(sim.carry){let p=sim.loadPose();if(p){draw(pallet,transform(p.x,p.y,p.z,p.rot));if(sim.job?.damage)draw(damaged,transform(p.x,p.y,p.z,p.rot))}}
  if(sim.goal){const [x,z]=sim.goal;const sy=sim.role==='driver'&&sim.carry&&sim.job?sim.job.shelf:0;draw(sim.carry?markB:markA,transform(x,sy,z));if(sim.carry&&sim.job)draw(shelfMark,transform(sim.job.rackX-sim.job.side*1.22,sy,z));const y=sy+1.75+Math.sin(now/280)*.15;draw(sim.carry?ab:aa,transform(x,y,z,Math.atan2(camPos[0]-x,camPos[2]-z)))}
- if(gl){if(threeEngine){try{threeEngine.render(drawQueue,projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target),camPos,quality,width,height);drawQueue.length=0}catch(e){console.warn("Three.js render fallback",e.message);try{threeEngine.dispose()}catch{}threeEngine=null;rawReady=false;rawGeneration++;canvas.width=width;canvas.height=height;gl.enable(gl.DEPTH_TEST);flushWebGL(viewProj,camPos)}}else flushWebGL(viewProj,camPos)}else softFlush();if(now-prevAngle>100){drawMap();updateHUD();prevAngle=now}requestAnimationFrame(frame)}
+ if(gl){if(threeEngine){try{threeEngine.render(drawQueue,projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target),camPos,quality,width,height);drawQueue.length=0}catch(e){console.warn("Three.js render fallback",e.message);try{threeEngine.dispose()}catch{}threeEngine=null;rawReady=false;rawGeneration++;canvas.width=width;canvas.height=height;gl.enable(gl.DEPTH_TEST);flushWebGL(viewProj,camPos)}}else flushWebGL(viewProj,camPos)}else softFlush();
+// === STAGE 1A-FIX START ===
+// 3: update readout only while quality menu visible
+if(now-prevAngle>100){drawMap();updateHUD();prevAngle=now;
+  if(!$('menu').classList.contains('hidden')||!$('start').classList.contains('hidden'))paintGraphicsDiagnostics();
+}
+// === STAGE 1A-FIX END ===
+requestAnimationFrame(frame)}
 window.addEventListener('contextmenu',e=>e.preventDefault());
 translate();setSound();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

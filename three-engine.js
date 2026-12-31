@@ -25,16 +25,22 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    renderer.setClearColor(industrialBackground);
    scene.background=new T.Color(industrialBackground);
    scene.fog=new T.FogExp2(industrialBackground,0.0065);
-   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,1.05);
-   const ambient=new T.AmbientLight(0xe3edf5,0.10);
-   const sun=new T.DirectionalLight(0xfff5e8,2.35);
-   sun.position.set(-16,28,-12);sun.target.position.set(0,0,0);
+   // === STAGE 1A-FIX START ===
+   // 3: stronger directional contrast without new lights
+   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,.82);
+   const ambient=new T.AmbientLight(0xe3edf5,.08);
+   const sun=new T.DirectionalLight(0xfff5e8,2.65);
+   sun.position.set(-16,24,-12);sun.target.position.set(0,0,0);
+   // === STAGE 1A-FIX END ===
    sun.castShadow=true;
    Object.assign(sun.shadow.camera,{near:0.8,far:78,left:-24,right:24,bottom:-24,top:24});
    sun.shadow.camera.updateProjectionMatrix();
    const initialShadowSize=Math.min(2048,renderer.capabilities?.maxTextureSize||2048);
    sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);
-   sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.03;sun.shadow.radius=2;
+      // === STAGE 1A-FIX START ===
+   // 3: reduce detached contact shadows
+   sun.shadow.bias=-0.00018;sun.shadow.normalBias=.016;sun.shadow.radius=2;
+   // === STAGE 1A-FIX END ===
    scene.add(hemisphere,ambient,sun,sun.target);
    // === STAGE 1A END ===
    return sun;
@@ -90,7 +96,10 @@ global.createWarehouseThreeRenderer=function(canvas,context){
        if(concreteDisposed||failed){tex.dispose();return;}
        tex.colorSpace=kind==='color'?T.SRGBColorSpace:T.NoColorSpace;
        tex.wrapS=tex.wrapT=T.RepeatWrapping;
-       tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+              // === STAGE 1A-FIX START ===
+       // 2: anisotropic filtering at hardware-supported level
+       tex.anisotropy=Math.max(1,Math.min(8,renderer.capabilities.getMaxAnisotropy()||1));
+       // === STAGE 1A-FIX END ===
        concreteMaps[kind]=tex;
        if(--remaining===0){concreteStatus='ambientcg-concrete030';for(const mat of concreteMaterials)applyConcrete030(mat);}
      },undefined,()=>{
@@ -113,10 +122,14 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    if(concreteStatus!=='ambientcg-concrete030')return;
    mat.map=concreteMaps.color;
    mat.normalMap=concreteMaps.normal;
-   mat.normalScale.set(.28,.28);
+   // === STAGE 1A-FIX START ===
+   // 2: polished dielectric concrete with subtler normals
+   mat.normalScale.set(.10,.10);
    mat.roughnessMap=concreteMaps.roughness;
-   mat.roughness=.88;mat.metalness=0;
-   mat.envMapIntensity=.65;mat.needsUpdate=true;
+   mat.color.setRGB(1.42,1.42,1.42);
+   mat.roughness=.48;mat.metalness=0;
+   mat.envMapIntensity=1.10;mat.needsUpdate=true;
+   // === STAGE 1A-FIX END ===
  }
  // === STAGE 1A END ===
  function fromMesh(m){
@@ -124,6 +137,10 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   const raw=m.data;if(!raw||!raw.length)return null;
   const n=raw.length/9,positions=new Float32Array(n*3),normals=new Float32Array(n*3),colors=new Float32Array(n*3),uvs=new Float32Array(n*2);let i=0;
   for(let j=0;j<n;j++,i+=9){let k=j*3;for(let x=0;x<3;x++){positions[k+x]=raw[i+x];normals[k+x]=raw[i+3+x];colors[k+x]=colorConvert(Math.min(1,Math.max(0,raw[i+6+x])))}let nx=Math.abs(raw[i+3]),ny=Math.abs(raw[i+4]),nz=Math.abs(raw[i+5]);if(ny>=nx&&ny>=nz){uvs[j*2]=raw[i]*1.15;uvs[j*2+1]=raw[i+2]*1.15}else if(nx>=nz){uvs[j*2]=raw[i+2]*1.25;uvs[j*2+1]=raw[i+1]*1.25}else{uvs[j*2]=raw[i]*1.25;uvs[j*2+1]=raw[i+1]*1.25}}
+  // === STAGE 1A-FIX START ===
+  // 2: repeat texture every 4 m; maintain continuity across 8 m chunks
+  if(m.look==='concrete030')for(let j=0;j<uvs.length;j++)uvs[j]*=.25/1.15;
+  // === STAGE 1A-FIX END ===
   let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3));g.setAttribute('normal',new T.BufferAttribute(normals,3));g.setAttribute('color',new T.BufferAttribute(colors,3));g.setAttribute('uv',new T.BufferAttribute(uvs,2));g.computeBoundingSphere();
   const look=m.look||'generic',alpha=m.transparent||1,glass=alpha<1;
   // Reflection approximation for office glazing without expensive transmission or an extra render pass.
@@ -132,13 +149,21 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   // Task 6: material isolation and LED emissive
   if(look==='concrete030'){
     mat.map=textures.floor;mat.roughness=.58;mat.metalness=0;
-    mat.envMapIntensity=.65;concreteMaterials.add(mat);applyConcrete030(mat);
+    // === STAGE 1A-FIX START ===
+    // 2: preserve fallback material without misleading PBR status
+    mat.envMapIntensity=.85;
+    // === STAGE 1A-FIX END ===
+    concreteMaterials.add(mat);applyConcrete030(mat);
   }
   if(look==='paint'){mat.map=null;mat.roughness=.76;mat.metalness=0;}
   if(m.lamp){mat.emissive.setHex(0xffffff);mat.emissiveIntensity=m.stageLED?2.2:.5;}
   if(m.stageLED){mat.map=null;mat.roughness=.5;mat.metalness=0;}
   // === STAGE 1A END ===
-  cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0};meshCache.set(m,cached);return cached
+    // === STAGE 1A-FIX START ===
+  // 3: record policy groups for live diagnostics
+  cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0,shadowGroup:m.shadowGroup||(m.blender?'forklift':null)};
+  // === STAGE 1A-FIX END ===
+  meshCache.set(m,cached);return cached
  }
  const matrix=new T.Matrix4(),batches=new Map();let currentQuality=-1,currentSize=[0,0],lastCount=0,renderFrame=0,updatedInstances=0,lastShadowEye=null;
  function addBatch(map,b,pose){if(!b)return;let list=map.get(b);if(!list){list=[];map.set(b,list)}list.push(pose)}
@@ -162,7 +187,13 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    if(currentSize[0]!==width||currentSize[1]!==height){renderer.setSize(width,height,false);currentSize=[width,height]}
    const qualityChanged=quality!==currentQuality;renderFrame++;updatedInstances=0;
    // Keep shadows enabled on every GPU profile; reduce the texture resolution on weaker devices.
-   const requestedShadowSize=quality>=2?2048:quality===1?1024:512,shadowSize=Math.min(requestedShadowSize,renderer.capabilities?.maxTextureSize||requestedShadowSize),shadowSpan=quality>=2?24:quality===1?19:15;
+      // === STAGE 1A-FIX START ===
+   // 3: High remains 2048 when GPU permits; tighten mobile shadow area
+   const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(global.navigator?.userAgent||'')||(global.navigator?.maxTouchPoints>1&&global.matchMedia?.('(pointer:coarse)').matches);
+   const requestedShadowSize=quality>=2?2048:quality===1?1024:512;
+   const shadowSize=Math.min(requestedShadowSize,renderer.capabilities?.maxTextureSize||requestedShadowSize);
+   const shadowSpan=quality>=2?(mobile?18:24):quality===1?(mobile?15:19):15;
+   // === STAGE 1A-FIX END ===
    if(qualityChanged){renderer.shadowMap.enabled=true;if(sun.shadow.mapSize.x!==shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(shadowSize,shadowSize)}Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,bottom:-shadowSpan,top:shadowSpan});sun.shadow.camera.updateProjectionMatrix();sun.castShadow=true;currentQuality=quality}
    camera.projectionMatrix.fromArray(proj);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.matrixWorldInverse.fromArray(view);camera.matrixWorld.copy(camera.matrixWorldInverse).invert();camera.matrix.copy(camera.matrixWorld);camera.position.setFromMatrixPosition(camera.matrixWorld);
    // Follow the viewed region using the camera's forward direction, with texel-grid snapping to reduce shadow shimmer.
@@ -170,10 +201,18 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    const step=2*shadowSpan/shadowSize,fx=Math.round((eye[0]+forwardX*lookAhead)/step)*step,fz=Math.round((eye[2]+forwardZ*lookAhead)/step)*step;
    const shadowMove=!lastShadowEye||Math.hypot(fx-lastShadowEye[0],fz-lastShadowEye[1])>0.75;
    const cadence=quality>=2?2:quality===1?3:4;
-   if(qualityChanged||shadowMove||renderFrame%cadence===0){sun.position.set(fx-16,28,fz-12);sun.target.position.set(fx,0,fz);sun.target.updateMatrixWorld();sun.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;lastShadowEye=[fx,fz]}
+   if(qualityChanged||shadowMove||renderFrame%cadence===0){
+      // === STAGE 1A-FIX START ===
+      // 3: keep moving light at the same tuned elevation
+      sun.position.set(fx-16,24,fz-12);
+      // === STAGE 1A-FIX END ===
+sun.target.position.set(fx,0,fz);sun.target.updateMatrixWorld();sun.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;lastShadowEye=[fx,fz]}
    for(const b of active){if(b.pool)b.pool.visible=false;const poses=batches.get(b);if(poses)poses.length=0}active.clear();const batch=batches;
    for(const {m,pose} of commands){
-     if(m.blender&&quality>=1){for(const b of assets)addBatch(batch,b,pose);if(m.driver)addBatch(batch,fromMesh(m.driver),pose)}
+          // === STAGE 1A-FIX START ===
+     // 3: label existing forklift batches for shadow verification
+if(m.blender&&quality>=1){for(const b of assets){b.shadowGroup='forklift';addBatch(batch,b,pose)}if(m.driver)addBatch(batch,fromMesh(m.driver),pose)}
+     // === STAGE 1A-FIX END ===
      else if(m.workerParts&&quality>=1&&workerAssets.size){for(const key of m.workerParts)for(const b of workerAssets.get(key+(m.workerVariant||0))||[])addBatch(batch,b,pose)}
      else addBatch(batch,fromMesh(m),pose)
    }
@@ -188,7 +227,23 @@ concreteDisposed=true;for(const t of [...Object.values(textures),...Object.value
 pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances},get environmentStatus(){return environmentStatus},
   // === STAGE 1A START ===
   // Task 5: concrete texture status getter
-  get concreteStatus(){return concreteStatus}
+  get concreteStatus(){return concreteStatus},
+  // === STAGE 1A-FIX START ===
+  // 3: runtime checks of textures, rendered shadow map and batches
+  get pbrStatus(){
+    const loadedMaps=['color','normal','roughness'].filter(k=>!!concreteMaps[k]?.image).length;
+    const material=[...concreteMaterials].find(m=>m.map===concreteMaps.color);
+    const appliedMaps=material?Number(material.map===concreteMaps.color)+Number(material.normalMap===concreteMaps.normal)+Number(material.roughnessMap===concreteMaps.roughness):0;
+    const visible=group=>[...active].filter(b=>b.shadowGroup===group&&b.pool?.visible);
+    const receives=group=>{const items=visible(group);return items.length?items.every(b=>b.pool.receiveShadow):null;};
+    const casts=group=>{const items=visible(group);return items.length?items.every(b=>b.pool.castShadow):null;};
+    return {loadedMaps,appliedMaps,anisotropy:concreteMaps.color?.anisotropy||0,
+      shadowEnabled:renderer.shadowMap.enabled&&sun.castShadow,
+      shadowSize:sun.shadow.map?.width||0,configuredShadowSize:sun.shadow.mapSize.x,
+      floorReceives:receives('floor'),rackReceives:receives('rack'),rackCasts:casts('rack'),
+      forkliftReceives:receives('forklift'),forkliftCasts:casts('forklift')};
+  }
+  // === STAGE 1A-FIX END ===
   // === STAGE 1A END ===
 };
 };
