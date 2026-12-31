@@ -57,7 +57,7 @@ class Sim {
  for(let bay=0;bay<count;bay++){const center=c+bays[bay+(count===6?1:0)],dir=bay%2?-1:1,span=1.15;
  actors.push({kind:'truck',x:side*16.8,z:center-dir*span*.7,a:dir===1?0:Math.PI,center,phase:i*7+bay*1.3+side,dir,span,speed:0,loaded:bay%2===0,workWait:0,turnWait:0,lift:.38})}
  }}return actors.map((a,i)=>({...a,id:'NPC-'+String(i+1),variant:i%4,scale:.94+(i%7)*.02,walkPhase:i*.71,walkBlend:0}))}
- npcNear(x,z,pad=0){return this.npcs.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?1.1:.34)+pad)}
+ npcNear(x,z,pad=0){return this.npcs.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?1.1:.34)+pad)||(this.onlineMode&&this.onlinePlayers?.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?1.1:.34)+pad))}
  stepNPC(dt){for(const a of this.npcs){
  if(a===this.helper?.truck)continue;
  if(a.returningHome){const h=a.returningHome;if(!h.path.length&&dist([a.x,a.z],h.target)>.15){h.wait+=dt;if(h.wait>1.5){h.wait=0;const r=this.planReturnPath([a.x,a.z],h.target,false,{ignoreNPC:a,avoidPlayer:true});if(r)h.path=r.slice(1)}continue}if(this.helperMove(dt,h)){a.returningHome=null;a.speed=0;a.lift=.38;a.dir=1;a.turnWait=.25}continue}
@@ -73,7 +73,7 @@ class Sim {
  stop();if(a.workWait<=0){if(a.loaded){this.teamDone++;this.supervisor.checked++}a.loaded=!a.loaded;a.dir*=-1;a.turnWait=.24;if(truck)a.lift=.38}continue}
  a.turnWait=Math.max(0,a.turnWait-dt);
  const approaching=(x,z,px,pz,pad)=>{const next=dist([x,z],[px,pz]),current=dist([a.x,a.z],[px,pz]);return next<radius+pad&&next<current+.00001};
- const playerClose=(x,z,pad)=>approaching(x,z,this.x,this.z,pad)||((this.onFoot||this.role==='worker')&&approaching(x,z,this.walkX,this.walkZ,Math.min(pad,.85)));
+ const playerClose=(x,z,pad)=>approaching(x,z,this.x,this.z,pad)||((this.onFoot||this.role==='worker')&&approaching(x,z,this.walkX,this.walkZ,Math.min(pad,.85)))||(this.onlinePlayers||[]).some(p=>approaching(x,z,p.x,p.z,pad)||(p.onFoot&&approaching(x,z,p.wx,p.wz,Math.min(pad,.85))));
  // Yield before approaching the player. Move away along the assigned lane when
  // possible; never enter a cross aisle or walk through a person/vehicle.
  const remaining=Math.max(0,a.span-a.dir*(a.z-a.center));
@@ -98,7 +98,7 @@ class Sim {
   const blocked=(x,z)=>walking?this.walkBlocked(x,z):!!(this.collision(x,z,.9)||npcList.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?2:.9+.34))||ground.some(j=>dist([x,z],j.p)<1.15)||(opts.avoidPlayer&&dist([x,z],[this.viewX,this.viewZ])<1.6));
   const pad=walking?.32:.9,circles=npcList.map(a=>[a.x,a.z,(a.kind==='truck'?1.1:.34)+pad]);
   if(opts.avoidPlayer)circles.push([this.viewX,this.viewZ,1.60]);for(const j of ground)circles.push([j.p[0],j.p[1],walking?.83:1.15]);
-  if(walking){if(this.role!=='monitor')circles.push([5.7,-166.9,.62]);circles.push([this.x,this.z,1.13]);const load=this.loadPose();if(load&&load.y<1.6)circles.push([load.x,load.z,.9])}
+  if(walking){if(this.role!=='monitor')circles.push([5.7,-166.9,.62]);if(this.role==='driver')circles.push([this.x,this.z,1.13]);const load=this.loadPose();if(load&&load.y<1.6)circles.push([load.x,load.z,.9])}
   const clear=(a,b)=>{if(blocked(...b))return false;const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;
    for(const [x,z,w,d] of barriers){let lo=0,hi=1;for(const [o,t,mn,mx] of [[a[0],dx,x-w/2-pad,x+w/2+pad],[a[1],dz,z-d/2-pad,z+d/2+pad]]){if(Math.abs(t)<1e-9){if(o<mn||o>mx){lo=2;break}}else{let u=(mn-o)/t,v=(mx-o)/t;if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v);if(lo>hi)break}}if(lo<=hi)return false}
    for(const [x,z,r] of circles){const t=den?clamp(((x-a[0])*dx+(z-a[1])*dz)/den,0,1):0;if(Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z)<r+.015)return false}return true};
@@ -154,7 +154,7 @@ class Sim {
  get viewAngle(){return this.onFoot?this.walkAngle:this.angle}
  get boardDistance(){return dist([this.walkX,this.walkZ],[this.x,this.z])}
  get canBoard(){return this.onFoot&&this.boardDistance<=2.4}
- walkBlocked(x,z){if(this.role!=='monitor'&&dist([x,z],[5.7,-166.9])<.62)return true;if(this.npcNear(x,z,.32)||this.collision(x,z,.32)||dist([x,z],[this.x,this.z])<1.13)return true;const ground=[...this.jobs.slice(this.index+((this.carry||this.secured||this.helper?.held)?1:0)),...this.completed.filter(j=>!j.rack)];const p=this.loadPose();return ground.some(j=>dist([x,z],j.p)<.83)||!!(p&&p.y<1.6&&dist([x,z],[p.x,p.z])<.9)}
+ walkBlocked(x,z){if(this.role!=='monitor'&&dist([x,z],[5.7,-166.9])<.62)return true;if(this.npcNear(x,z,.32)||this.collision(x,z,.32)||(this.role==='driver'&&dist([x,z],[this.x,this.z])<1.13))return true;const ground=[...this.jobs.slice(this.index+((this.carry||this.secured||this.helper?.held)?1:0)),...this.completed.filter(j=>!j.rack)];const p=this.loadPose();return ground.some(j=>dist([x,z],j.p)<.83)||!!(p&&p.y<1.6&&dist([x,z],[p.x,p.z])<.9)}
  toggleWalk(){if(this.role!=='driver'||this.mode!=='playing')return false;if(this.onFoot){if(!this.canBoard){this.post('hint','walkBack');return false}this.onFoot=false;this.walkSpeed=0;this.v=0;this.post('hint','boarded');return true}
  if(Math.abs(this.v)>.15){this.post('hint','stopToWalk');return false}
  const si=Math.sin(this.angle),co=Math.cos(this.angle),candidates=[[1.55,-.25],[-1.55,-.25],[1.7,-.9],[-1.7,-.9],[0,-1.7]];
@@ -191,7 +191,7 @@ class Sim {
  if(this.cargoCool<=0){this.cargoCool=.75;p.damage=Math.min(3,(p.damage||0)+1);this.cargoHits++;this.health=Math.max(0,this.health-3);this.score=Math.max(0,this.score-5);this.post('cargo',shifted?'cartonhit':'cartonblocked');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}
  }
  step(dt,input){if(this.mode!=='playing')return;dt=clamp(dt,0,.06);this.elapsed+=dt;this.cool=Math.max(0,this.cool-dt);this.cargoCool=Math.max(0,this.cargoCool-dt);this.shelfCool=Math.max(0,this.shelfCool-dt);if(!this.free){this.time=Math.max(0,this.time-dt);if(this.time===0){this.mode='lost';this.post('lost','timeup');return;}}
- this.stepNPC(dt);this.stepHelper(dt);this.stepSupervisor(dt);if(this.mode!=='playing'||this.role==='monitor'&&this.monitorSeated)return;
+ if(!this.onlineMode){this.stepNPC(dt);this.stepHelper(dt)}this.stepSupervisor(dt);if(this.mode!=='playing'||this.role==='monitor'&&this.monitorSeated)return;
  if(this.onFoot){this.stepWalk(dt,input);return;}
  const lift=(input.up?1:0)-(input.down?1:0),oldHeight=this.height;this.height=clamp(this.height+lift*dt*.95,0,3.65);
  if(this.carry&&this.shelfClose&&lift&&((oldHeight<=this.targetHeight&&this.height>=this.targetHeight)||(oldHeight>=this.targetHeight&&this.height<=this.targetHeight)))this.height=this.targetHeight;
@@ -199,12 +199,12 @@ class Sim {
  if(this.secured&&!this.carry&&input.back){this.secured=false;this.offset=null;this.post('hint','disengaged');}
  let drive=(input.forward?1:0)-(input.back?1:0);if((this.secured&&!this.carry)||(this.carry&&this.height<.21))drive=0;
  const buttons=(input.left?1:0)-(input.right?1:0),turn=buttons||clamp(Number(input.steer)||0,-1,1);
- let max=this.carry?3.3:4.2,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}if(this.carry&&drive>0&&!turn&&this.faceShelf&&this.shelfClose){const p=this.loadPose(),d=this.local(this.job.d),f=this.offset?.forward||1.62;const travel=d.forward-f;if(Math.abs(p.z-this.job.d[1])<.64&&travel>-.35&&travel<3){assist=true;max=travel<=.04?0:Math.min(max,Math.max(.45,travel*.85));}}const desired=input.brake?0:drive*(drive===-1?2.2:Math.min(max,turn?2.8:max));
- const a=assist?12:input.brake?7.2:drive?2.8:3.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
+ let limit=clamp(Number(this.speedLimit)||15,15,100)/3.6,max=this.carry?limit*.78:limit,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}if(this.carry&&drive>0&&!turn&&this.faceShelf&&this.shelfClose){const p=this.loadPose(),d=this.local(this.job.d),f=this.offset?.forward||1.62;const travel=d.forward-f;if(Math.abs(p.z-this.job.d[1])<.64&&travel>-.35&&travel<3){assist=true;max=travel<=.04?0:Math.min(max,Math.max(.45,travel*.85));}}const desired=input.brake?0:drive*(drive===-1?2.2:Math.min(max,turn?Math.max(2.8,limit*.26):max));
+ const a=assist?12:input.brake?Math.max(7.2,limit*.55):drive?2.8+Math.max(0,limit-4.2)*.12:3.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
  if(turn&&Math.abs(this.v)>.05)this.angle+=turn*Math.sign(this.v)*Math.min(1.5,Math.abs(this.v)*.68)*dt;
- let nx=this.x+Math.sin(this.angle)*this.v*dt,nz=this.z+Math.cos(this.angle)*this.v*dt;
+ const steps=Math.max(1,Math.ceil(Math.abs(this.v*dt)/.18));for(let i=0;i<steps;i++){let nx=this.x+Math.sin(this.angle)*this.v*dt/steps,nz=this.z+Math.cos(this.angle)*this.v*dt/steps;
  if(Math.abs(this.v)>.04&&this.npcNear(nx,nz,.85)){this.v=0;return;}
- let hard=Math.abs(this.v)>.04?this.collision(nx,nz):null;if(!hard&&this.carry&&Math.abs(this.v)>.04){const p=this.loadPose();if(p){const px=p.x+(nx-this.x),pz=p.z+(nz-this.z),near=this.faceShelf&&Math.abs(pz-this.job.d[1])<.66&&Math.abs(px-this.job.d[0])<1.85;hard=this.collision(px,pz,.64,near&&this.shelfHeightOK?this.job.rack:null);if(hard==='rack'&&near&&!this.shelfHeightOK&&this.collision(px,pz,.64,this.job.rack)===null)hard='height';}}if(hard==='height'){this.v=0;if(this.shelfCool<=0){this.shelfCool=.8;this.post('hint',(this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf')}}else if(hard){this.v=0;if(this.cool<=0){this.cool=1;this.health=Math.max(0,this.health-8);this.score=Math.max(0,this.score-15);this.hits++;this.post('hit',hard==='wall'?'wallhit':'rackhit');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}}else{const cargo=this.cargoContact(nx,nz);if(cargo){this.bumpCargo(cargo,nx,nz);}else{this.x=nx;this.z=nz;}}
+ let hard=Math.abs(this.v)>.04?this.collision(nx,nz):null;if(!hard&&this.carry&&Math.abs(this.v)>.04){const p=this.loadPose();if(p){const px=p.x+(nx-this.x),pz=p.z+(nz-this.z),near=this.faceShelf&&Math.abs(pz-this.job.d[1])<.66&&Math.abs(px-this.job.d[0])<1.85;hard=this.collision(px,pz,.64,near&&this.shelfHeightOK?this.job.rack:null);if(hard==='rack'&&near&&!this.shelfHeightOK&&this.collision(px,pz,.64,this.job.rack)===null)hard='height';}}if(hard==='height'){this.v=0;if(this.shelfCool<=0){this.shelfCool=.8;this.post('hint',(this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf')}}else if(hard){this.v=0;if(this.cool<=0){this.cool=1;this.health=Math.max(0,this.health-8);this.score=Math.max(0,this.score-15);this.hits++;this.post('hit',hard==='wall'?'wallhit':'rackhit');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}}else{const cargo=this.cargoContact(nx,nz);if(cargo){this.bumpCargo(cargo,nx,nz);}else{this.x=nx;this.z=nz;}}if(Math.abs(this.v)<.04)break;}
  
  }
 }

@@ -1,0 +1,74 @@
+/* Private multiplayer rooms: movement and AI colleagues shared between devices. */
+(function(){
+ const $t=id=>document.getElementById(id), state={socket:null,id:null,code:'',slot:0,connected:false,peers:new Map(),npcTargets:null,lastSend:0,lastTick:0,helpPending:false};
+ const words={ar:{online:'اللعب مع صديق',title:'غرفة لعب خاصة',desc:'اختر دورك أولًا. أنشئ غرفة وأرسل رمزها لصديقك، أو أدخل رمز غرفته.',name:'اسم اللاعب (اختياري)',create:'إنشاء غرفة',join:'دخول غرفة',code:'رمز الغرفة',close:'إلغاء',waiting:'جاري الاتصال بخادم اللعبة…',missing:'الغرفة غير موجودة أو انتهت.',full:'الغرفة ممتلئة (30 لاعبًا).',competition:'المنافسة',leaderboard:'النتائج',boxes:'صندوق',accidents:'حادث',energy:'طاقة',busy:'الخادم مشغول. حاول لاحقًا.',failed:'تعذّر الاتصال. حاول مرة أخرى.',lost:'انقطع الاتصال بالغرفة',copy:'نسخ الرمز',copied:'تم النسخ',players:'اللاعبون',leave:'الخروج من الغرفة',you:'أنت',friend:'صديقك',speed:'السرعة القصوى',km:'كم/س'},en:{online:'Play with a friend',title:'Private game room',desc:'Choose your role first. Create a room and share the code, or join your friend.',name:'Player name (optional)',create:'Create room',join:'Join room',code:'Room code',close:'Cancel',waiting:'Connecting to game server…',missing:'Room not found or expired.',full:'Room is full (30 players).',competition:'Competition',leaderboard:'Leaderboard',boxes:'boxes',accidents:'accidents',energy:'energy',busy:'Server busy. Try again later.',failed:'Could not connect. Try again.',lost:'Room connection lost',copy:'Copy code',copied:'Copied',players:'Players',leave:'Leave room',you:'You',friend:'Friend',speed:'Maximum speed',km:'km/h'}};
+ const t=k=>(words[lang]||words.en)[k]||k;
+ function translateOnline(){for(const el of document.querySelectorAll('[data-online]'))el.textContent=t(el.dataset.online);$t('roomName').placeholder=t('name');$t('joinCode').placeholder=t('code');$t('speedLimitValue').textContent=String(Math.round(sim.speedLimit||15))+' '+t('km');if(state.connected)updateBadge()}
+ function updateBadge(){const names=[...state.peers.values()].slice(0,1).map(p=>p.name).join(' · ');$t('onlineRoomCode').textContent=state.code;$t('onlineCount').textContent=(state.connected?t('players')+': '+(state.peers.size+1)+'/30':t('lost'))+(names?' · '+names:'');drawScores()}
+ function socketUrl(){if(location.hostname==='localhost'||location.hostname==='127.0.0.1'||location.hostname.includes('warehouse-simulator-online'))return (location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws';return 'wss://warehouse-simulator-online.onrender.com/ws'}
+ const send=m=>{const ws=state.socket;if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(m))};
+ function disconnect(){let ws=state.socket;state.socket=null;state.connected=false;state.id=null;state.code='';state.peers.clear();state.npcTargets=null;state.helpPending=false;sim.onlineMode=false;sim.onlinePlayers=[];sim.helper=null;$t('onlineBadge').classList.add('hidden');$t('onlineFriendLabel').classList.add('hidden');if(ws){try{ws.close(1000,'Leave room')}catch{}}}
+ function fail(key){$t('roomMessage').textContent=t(key);$t('createRoom').disabled=$t('joinRoom').disabled=false}
+ function connect(type){let code=$t('joinCode').value.trim().toUpperCase();if(type==='join'&&!/^[A-F0-9]{6}$/.test(code)){fail('missing');return}
+ const prior=state.socket;if(prior){state.socket=null;prior.close()}$t('createRoom').disabled=$t('joinRoom').disabled=true;$t('roomMessage').textContent=t('waiting');
+ let ws;try{ws=new WebSocket(socketUrl())}catch{fail('failed');return}state.socket=ws;
+ let timeout=setTimeout(()=>{if(state.socket===ws&&!state.connected){state.socket=null;ws.close();fail('failed')}},65000);
+ ws.addEventListener('open',()=>{if(state.socket!==ws)return;send({type,code,role:selectedRole,name:$t('roomName').value})});
+ ws.addEventListener('message',ev=>{if(state.socket!==ws)return;let m;try{m=JSON.parse(ev.data)}catch{return}
+ if(m.type==='welcome'){clearTimeout(timeout);state.connected=true;state.code=m.code;state.id=m.id;state.slot=m.slot;state.peers.clear();state.npcTargets=null;state.firstWorld=false;state.seq=0;state.scores=[];state.scoreSig='';$t('roomModal').classList.add('hidden');$t('createRoom').disabled=$t('joinRoom').disabled=false;
+  start(m.slot%3===0?0:2,true);sim.onlineMode=true;sim.onlinePlayers=[];sim.x=m.state.x;sim.z=m.state.z;sim.angle=m.state.a;sim.walkX=m.state.wx;sim.walkZ=m.state.wz;sim.walkAngle=m.state.wa;
+  if(sim.role==='driver'&&sim.jobs[0])sim.jobs[0].p=[m.state.x,Math.min(-136,m.state.z+4.8)];
+  if(sim.role==='worker'){sim.makeWorkerTasks(sim.level);if(m.slot)for(const c of sim.workerCrates)c.p[0]+=3}
+  cameraMode=0;camPos=null;$t('onlineBadge').classList.remove('hidden');updateBadge();sendState();updateHUD()
+ }else if(m.type==='error'){clearTimeout(timeout);state.socket=null;ws.close();fail(m.reason)}
+ else if(m.type==='world'&&state.connected){world(m)}
+ else if(m.type==='energy'){sim.health=Math.min(100,Math.max(0,m.value));updateHUD()}
+ else if(m.type==='helpError'){state.helpPending=false;notify('helperUnavailable');updateHUD()}
+ else if(m.type==='helpDone'){state.helpPending=false;const j=sim.job;if(j&&m.index===sim.index&&!sim.carry){sim.completed.push({p:[...j.d],y:j.shelf,slot:j.slot,rack:j.rack,type:'delivered',rot:j.side*Math.PI/2,damage:j.damage,by:'team'});sim.index++;sim.score+=100;if(sim.index>=sim.jobs.length){sim.index=0;sim.completed=[];sim.jobs=levels[sim.level].jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));sim.jobs[0].p[0]=state.slot%2?3:-3}sim.helper=null;notify('helperDelivered');celebrate();updateHUD()}}
+ });
+ ws.addEventListener('error',()=>{if(!state.connected&&state.socket===ws)fail('failed')});
+ ws.addEventListener('close',()=>{clearTimeout(timeout);if(state.socket!==ws)return;state.socket=null;if(state.connected){state.connected=false;state.peers.clear();sim.onlinePlayers=[];sim.helper=null;state.helpPending=false;updateBadge()}else fail('failed')})
+ }
+ function world(m){state.scores=(m.players||[]).map(p=>({id:p.id,name:p.name,boxes:p.boxes||0,accidents:p.accidents||0,energy:p.energy??100}));const ids=new Set();for(const p of m.players||[]){if(p.id===state.id)continue;ids.add(p.id);let old=state.peers.get(p.id);if(!old){old={...p,target:p};state.peers.set(p.id,old)}else{old.target=p;old.name=p.name;old.role=p.role;old.onFoot=p.onFoot;old.carry=p.carry;old.held=p.held;old.monitorSeated=p.monitorSeated}}
+ for(const id of state.peers.keys())if(!ids.has(id))state.peers.delete(id);
+ if(m.npcs?.length===sim.npcs.length){state.npcTargets=m.npcs;if(!state.firstWorld){state.firstWorld=true;for(let i=0;i<sim.npcs.length;i++){const a=sim.npcs[i],v=m.npcs[i];[a.x,a.z,a.a,a.speed,a.loaded,a.walkPhase,a.walkBlend,a.lift,a.phase]=v;a.loaded=!!a.loaded}}}
+ sim.teamDone=m.teamDone||0;
+ if(m.helper?.owner===state.id){const truck=sim.npcs.find(a=>a.id===m.helper.truck);if(truck)sim.helper={truck,held:m.helper.held,height:m.helper.height};state.helpPending=false}else sim.helper=null;
+ state.roomHelper=m.helper;updateBadge()
+ }
+ function sendState(){if(!state.connected)return;const a=animationPose();send({type:'state',state:{x:sim.x,z:sim.z,a:sim.angle,onFoot:sim.onFoot||!!a,wx:a?a.x:sim.walkX,wz:a?a.z:sim.walkZ,wa:a?sim.angle:sim.walkAngle,walkPhase:sim.walkPhase,walkSpeed:sim.walkSpeed,v:sim.v,height:sim.height,held:sim.heldCrates.length,carry:sim.carry,monitorSeated:sim.monitorSeated}})}
+ function lerp(a,b,k){return a+(b-a)*k}
+ function angle(a,b,k){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k}
+ function tick(now){if(!sim.onlineMode)return;const dt=Math.min(.1,Math.max(.001,((now-state.lastTick)||16)/1000));state.lastTick=now;const k=Math.min(1,dt*14);
+ if(state.npcTargets)for(let i=0;i<sim.npcs.length;i++){const a=sim.npcs[i],v=state.npcTargets[i];a.x=lerp(a.x,v[0],k);a.z=lerp(a.z,v[1],k);a.a=angle(a.a,v[2],k);a.speed=lerp(a.speed||0,v[3],k);a.loaded=!!v[4];a.walkPhase=lerp(a.walkPhase||0,v[5],k);a.walkBlend=lerp(a.walkBlend||0,v[6],k);a.lift=lerp(a.lift||0,v[7],k);a.phase=v[8]}
+ const blockers=[];for(const p of state.peers.values()){const q=p.target;for(const f of ['x','z','wx','wz','walkPhase','walkSpeed','v','height'])p[f]=lerp(p[f],q[f],k);p.a=angle(p.a,q.a,k);p.wa=angle(p.wa,q.wa,k);
+ if(p.role==='driver')blockers.push({kind:'truck',x:p.x,z:p.z});if(p.onFoot)blockers.push({kind:'worker',x:p.wx,z:p.wz})}sim.onlinePlayers=blockers;
+ if(now-state.lastSend>=85){state.lastSend=now;sendState()}
+ }
+ function drawPeers(proj){let shown=null;for(const p of state.peers.values()){
+  const x=p.onFoot?p.wx:p.x,z=p.onFoot?p.wz:p.z,heading=p.onFoot?p.wa:p.a;const distance=camPos?Math.hypot(x-camPos[0],z-camPos[2]):1e6;
+  if(distance>55)continue;
+  if(p.role==='driver'){
+   const root=transform(p.x,0,p.z,p.a),far=distance>qualityConfig[quality].detail;
+   draw(p.onFoot?emptyTruck:far?farTruckMesh:truck,root);if(!far)drawVehicleWheels(root,p.walkPhase+p.v*.2);if(p.height>1.35)draw(mastExtend,transform(p.x,p.height-1.35,p.z,p.a));draw(far?oldForks:forks,transform(p.x,p.height,p.z,p.a));if(p.carry)drawStage1CPallet(mul(root,transform(0,Math.max(0,p.height-.16),1.64)))
+  }
+  if(p.role==='monitor'&&p.monitorSeated){const pose=transform(5.7,0,-166.9,Math.PI);draw(supervisorBodyMesh,pose);draw(supervisorHeadMesh,mul(pose,transform(0,1.18,0)))}
+  if(p.onFoot&&!p.monitorSeated){const root=transform(p.wx,0,p.wz,p.wa),walk=realWalkPose(p.walkPhase,p.walkSpeed),holding=p.held>0;
+   if(threeEngine?.realWorkerReady&&quality>=1)draw(holding&&threeEngine.realCarryReady?realCarryMarkers[carryPose(p.walkPhase,p.walkSpeed)]:p.role==='monitor'&&threeEngine.realMonitorReady?realMonitorMarkers[walk]:realWorkerMarkers[walk],root);
+   else {draw(npcPersonVariants[1],root);for(const sign of [-1,1]){draw(npcLegVariants[1],mul(root,pitchTransform(sign*.105,.96,0,sign*Math.sin(p.walkPhase)*.42)));draw(npcArmVariants[1],mul(root,pitchTransform(sign*.24,1.49,0,holding?-.88:-sign*Math.sin(p.walkPhase)*.32)))}}for(let i=0;i<p.held;i++)draw(workerBoxMesh,mul(root,transform(0,.70+i*.43,.43)))
+  }
+  const y=p.onFoot?2.1:2.95,m=proj,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15];
+  if(w>0&&Math.abs(cx/w)<.97&&Math.abs(cy/w)<.95&&(!shown||distance<shown.distance))shown={p,distance,left:(cx/w+1)*50,top:(1-cy/w)*50}
+ }const label=$t('onlineFriendLabel');label.classList.toggle('hidden',!shown);if(shown){label.textContent=shown.p.name;label.style.left=shown.left+'%';label.style.top=shown.top+'%'}}
+ function onGameEvent(ev){if(!state.connected)return;let kind=null;if(ev.type==='delivery'&&['delivered','cratesDelivered'].includes(ev.msg))kind='delivery';if(ev.type==='hit'||ev.type==='cargo')kind='accident';if(!kind)return;send({type:'event',kind,seq:++state.seq})}
+ function drawScores(){if(!state.scores)return;const sig=JSON.stringify(state.scores.map(p=>[p.id,p.boxes,p.accidents,p.energy]))+lang;const open=!$t('leaderModal').classList.contains('hidden');if(sig===state.scoreSig&&!open)return;state.scoreSig=sig;let score=[...state.scores].sort((a,b)=>b.boxes-a.boxes||a.accidents-b.accidents||b.energy-a.energy);const show=(el,entries)=>{el.replaceChildren();entries.forEach((p,i)=>{let row=document.createElement('div');row.textContent=(score.indexOf(p)+1)+'. '+p.name+(p.id===state.id?' ('+t('you')+')':'')+' · '+p.boxes+' '+t('boxes')+' · '+p.accidents+' '+t('accidents')+' · '+p.energy+'%';el.append(row)})};show($t('onlineBoard'),score.slice(0,3));if(!$t('leaderModal').classList.contains('hidden'))show($t('leaderList'),score)}
+ function requestHelp(){if(!state.connected||state.helpPending||sim.helper||!sim.job||sim.carry||sim.secured){notify('helperUnavailable');return}state.helpPending=true;const j=sim.job;send({type:'help',index:sim.index,job:{p:j.p,d:j.d,shelf:j.shelf,side:j.side,rack:j.rack,slot:j.slot,damage:j.damage}});setTimeout(()=>{if(state.helpPending){state.helpPending=false;notify('helperUnavailable')}},25000)}
+ function drawMapPeers(ctx,xy){for(const p of state.peers.values()){const [x,z]=xy(p.onFoot?p.wx:p.x,p.onFoot?p.wz:p.z);ctx.fillStyle='#49f3d1';ctx.beginPath();ctx.arc(x,z,4,0,Math.PI*2);ctx.fill()}}
+ $t('onlineBtn').onclick=()=>{$t('roomModal').classList.remove('hidden');$t('roomMessage').textContent='';translateOnline()};
+ $t('createRoom').onclick=()=>connect('create');$t('joinRoom').onclick=()=>connect('join');$t('roomClose').onclick=()=>{if(!state.connected){disconnect();$t('roomModal').classList.add('hidden');$t('createRoom').disabled=$t('joinRoom').disabled=false}};
+ $t('roomCopy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);$t('roomCopy').textContent=t('copied');setTimeout(()=>$t('roomCopy').textContent=t('copy'),1600)}catch{$t('onlineRoomCode').textContent=state.code}};
+ $t('leaveRoom').onclick=()=>home();$t('leaderOpen').onclick=()=>{$t('leaderModal').classList.remove('hidden');drawScores()};$t('leaderClose').onclick=()=>{$t('leaderModal').classList.add('hidden')};$t('speedLimit').oninput=()=>{sim.speedLimit=Number($t('speedLimit').value);store('warehouse-speed-limit',String(sim.speedLimit));translateOnline()};
+ let limit=15;try{limit=Number(localStorage.getItem('warehouse-speed-limit')||15)}catch{}sim.speedLimit=Math.max(15,Math.min(100,Number.isFinite(limit)?limit:15));$t('speedLimit').value=sim.speedLimit;
+ $t('lang').addEventListener('click',translateOnline);translateOnline();window.WarehouseOnline={state,tick,drawPeers,disconnect,requestHelp,drawMapPeers,translateOnline,onGameEvent};
+ window.addEventListener('pagehide',()=>{if(state.socket)state.socket.close()});
+})();

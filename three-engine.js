@@ -166,8 +166,9 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   const decodeWorker=async(name)=>{const buf=await getFile(name);return realGeometry(new Int16Array(buf,0,meta.vertices*3),new Int16Array(buf,meta.vertices*6,meta.vertices*3),new Uint16Array(uv),new Uint16Array(ix),mat,'worker')};
   const [carry,seated]=await Promise.all([Promise.all(Array.from({length:meta.carryFrames||0},(_,i)=>decodeWorker('worker-carry-'+String(i).padStart(2,'0')+'.bin'))),meta.seated?decodeWorker('worker-seated.bin'):null]);
   if(realDisposed){carry.forEach(b=>b.g.dispose());seated?.g.dispose();return}realCarry.push(...carry);realSeated=seated;
+  if(meta.idle){const [idle,carryIdle]=await Promise.all([decodeWorker('worker-idle.bin'),decodeWorker('worker-carry-idle.bin')]);realWorkers.push(idle);realCarry.push(carryIdle)}
 
-  try{const monitorMap=await realTexture('supervisor-base.jpg',true);const monitorMaterial=mat.clone();monitorMaterial.map=monitorMap;for(const b of frames)realMonitors.push({...b,material:monitorMaterial,pool:null,capacity:0})}catch{}
+  try{const monitorMap=await realTexture('supervisor-base.jpg',true);const monitorMaterial=mat.clone();monitorMaterial.map=monitorMap;for(const b of realWorkers)realMonitors.push({...b,material:monitorMaterial,pool:null,capacity:0})}catch{}
  }catch(error){console.warn('Detailed worker fallback:',error.message)}}
  loadRealFork();loadRealWorker();
  const colorConvert=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
@@ -308,7 +309,7 @@ if(m.realWorkerPose!==undefined&&realWorkers.length&&quality>=1)addBatch(batch,(
   // Task 5: dispose locally loaded maps
 concreteDisposed=true;for(const t of [...Object.values(textures),...Object.values(concreteMaps)])t.dispose();concreteMaterials.clear();
   // === STAGE 1A END ===
-pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get realCarryReady(){return realCarry.length===8},get realSeatedReady(){return !!realSeated},get realMonitorReady(){return realMonitors.length===12},get realWorkerReady(){return realWorkers.length===12},get realForkReady(){return !!realForkMeta},get realForkMeta(){return realForkMeta},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances},get environmentStatus(){return environmentStatus},
+pmrem?.dispose();renderer.dispose();batches.clear();active.clear()},get realCarryReady(){return realCarry.length>=8},get realSeatedReady(){return !!realSeated},get realMonitorReady(){return realMonitors.length>=12},get realWorkerReady(){return realWorkers.length>=12},get realForkReady(){return !!realForkMeta},get realForkMeta(){return realForkMeta},get info(){return renderer.info},get calls(){return lastCount},get updatedInstances(){return updatedInstances},get environmentStatus(){return environmentStatus},
   // === STAGE 1A START ===
   // Task 5: concrete texture status getter
   get concreteStatus(){return concreteStatus},
