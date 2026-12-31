@@ -444,7 +444,12 @@ function pitchTransform(x,y,z,a){const c=Math.cos(a),s=Math.sin(a);return new Fl
 let npcParcelGeo=[],workerBoxGeo=[];carton(npcParcelGeo,0,1.10,.38,.43,.32,.32,1);carton(workerBoxGeo,0,.22,0,.43,.42,.41,0);const npcParcel=mesh(npcParcelGeo),workerBoxMesh=mesh(workerBoxGeo);
 let farTruckGeo=[],farCargoGeo=[];box(farTruckGeo,0,.45,-.2,1.13,.52,2.0,pal.yellow);box(farTruckGeo,0,.94,-.65,1.16,.45,.85,pal.yellow);for(const x of [-.47,.47]){for(const z of [-.72,.58])cylinder(farTruckGeo,x,.36,z,.32,.22,pal.dark,'x',10);for(const z of [-.75,.34])box(farTruckGeo,x,1.60,z,.075,1.75,.075,pal.dark);box(farTruckGeo,x,1.44,1.0,.12,2.5,.12,pal.dark)}box(farTruckGeo,0,2.46,-.22,1.12,.12,1.4,pal.yellow);box(farTruckGeo,0,1.43,-.18,.35,.45,.30,pal.vest);ell(farTruckGeo,0,1.86,-.17,.12,.15,.12,pal.skin,6,8);ell(farTruckGeo,0,1.98,-.17,.15,.07,.14,pal.yellow,6,8);box(farCargoGeo,0,.10,0,1.2,.15,1.15,pal.wood);box(farCargoGeo,0,.62,0,1.1,.9,1.0,pal.card[0]);const farTruckMesh=mesh(farTruckGeo),farCargoMesh=mesh(farCargoGeo);
 function drawNPC(a){let root=transform(a.x,0,a.z,a.a),swing=a.speed>.05?Math.sin(a.phase*7)*.38:Math.sin(a.phase*2)*.07;
- if(a.kind==='truck'){const h=a===sim.helper?.truck?sim.helper:null,height=h?h.height:.38,far=camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail:10);draw(far?farTruckMesh:truck,root);if(!far)drawVehicleWheels(root,a.phase*a.speed);if(height>1.35)draw(mastExtend,transform(a.x,height-1.35,a.z,a.a));draw(forks,transform(a.x,height,a.z,a.a));if(h?h.held:a.loaded!==false&&a.phase%20<15)draw(far?farCargoMesh:pallet,mul(root,transform(0,Math.max(0,height-.16),1.64)));return}
+ if(a.kind==='truck'){const h=a===sim.helper?.truck?sim.helper:null,height=h?h.height:.38,far=camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail:10);draw(far?farTruckMesh:truck,root);if(!far)drawVehicleWheels(root,a.phase*a.speed);if(height>1.35)draw(mastExtend,transform(a.x,height-1.35,a.z,a.a));draw(forks,transform(a.x,height,a.z,a.a));if(h?h.held:a.loaded!==false&&a.phase%20<15){
+ // === STAGE 1C START ===
+ const cargoPose=mul(root,transform(0,Math.max(0,height-.16),1.64));
+ if(far)draw(farCargoMesh,cargoPose);else drawStage1CPallet(cargoPose);
+ // === STAGE 1C END ===
+ }return}
  root=mul(root,new Float32Array([1,0,0,0,0,a.scale,0,0,0,0,1,0,0,0,0,1]));const v=a.variant||0;if(camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail*.6:9)){draw(farPersonVariants[v],root);return}draw(npcPersonVariants[v],root);const holding=a.phase%11<5.5;if(holding)draw(npcParcel,root);for(const sign of [-1,1]){draw(npcLegVariants[v],mul(root,pitchTransform(sign*.105,.96,0,sign*swing)));draw(npcArmVariants[v],mul(root,pitchTransform(sign*.24,1.49,0,holding?-.88:-sign*swing*.8)))}}
 function drawWalker(firstPerson=false){const a=animationPose(),sc=a?a.scale:1,root=mul(transform(a?a.x:sim.walkX,a?a.y:0,a?a.z:sim.walkZ,boardingAnim?sim.angle:sim.walkAngle),new Float32Array([1,0,0,0,0,sc,0,0,0,0,1,0,0,0,0,1])),swing=a?a.swing:sim.walkSpeed>.05?Math.sin(sim.walkPhase)*.42:0;draw(firstPerson?personBodyMesh:personMesh,root);const held=sim.role==='worker'?sim.heldCrates.length:0;for(let i=0;i<held;i++)draw(workerBoxMesh,mul(root,transform(0,.70+i*.43,.43)));for(const sign of [-1,1]){draw(legMesh,mul(root,pitchTransform(sign*.105,.96,0,sign*swing)));draw(armMesh,mul(root,pitchTransform(sign*.24,1.49,0,held?-.88:-sign*swing*.8)))}}
 let cab=[];
@@ -453,10 +458,56 @@ cylinder(cab,0,1.18,.18,.032,.37,pal.metal,'y');
 for(const x of [-.44,.44]){box(cab,x,1.42,1.03,.066,2.46,.115,pal.dark);box(cab,x,1.47,1.10,.034,2.42,.045,pal.metal)}
 box(cab,0,2.68,1.04,.96,.075,.12,pal.dark);
 for(const x of [-.53,.53]){box(cab,x,1.18,.40,.11,.024,.18,pal.yellow);box(cab,x,1.23,.42,.045,.10,.047,pal.dark)}
-let interior=mesh(cab);let wheelGeo=[];torus(wheelGeo,0,0,0,.175,.018,pal.rubber);cylinder(wheelGeo,0,0,0,.055,.035,pal.dark,'y');box(wheelGeo,0,0,0,.30,.025,.033,pal.dark);box(wheelGeo,0,0,.08,.035,.025,.16,pal.dark);box(wheelGeo,0,.012,-.172,.028,.018,.03,pal.yellow);let wheelModel=mesh(wheelGeo);
+// === STAGE 1C START ===
+// 12: cab instrument panel and hydraulic controls
+const cabBlack=color(0x18232b),cabScreen=color(0x263c43);
+box(cab,0,1.18,.35,.29,.023,.13,cabBlack);
+box(cab,0,1.194,.35,.23,.005,.087,cabScreen);
+for(const x of [-.07,0,.07])box(cab,x,1.198,.35,.038,.003,.037,pal.green);
+for(const x of [.31,.37,.43]){
+  cylinder(cab,x,1.29,.38,.012,.12,pal.metal,'y',10);
+  ell(cab,x,1.36,.38,.026,.036,.026,pal.rubber,5,10);
+}
+let interior=mesh(cab);
+// === STAGE 1C END ===
+let wheelGeo=[];torus(wheelGeo,0,0,0,.175,.018,pal.rubber);cylinder(wheelGeo,0,0,0,.055,.035,pal.dark,'y');box(wheelGeo,0,0,0,.30,.025,.033,pal.dark);box(wheelGeo,0,0,.08,.035,.025,.16,pal.dark);box(wheelGeo,0,.012,-.172,.028,.018,.03,pal.yellow);let wheelModel=mesh(wheelGeo);
 
-let f=[];box(f,0,.5,1.10,.86,.17,.13,pal.metal);for(const x of [-.30,.30]){box(f,x,.3,1.17,.10,.55,.12,pal.metal);box(f,x,.075,1.70,.105,.082,1.12,pal.metal)}let forks=mesh(f);let ext=[];for(const x of [-.31,.31])box(ext,x,1.45,1.06,.055,2.45,.06,pal.metal);let mastExtend=mesh(ext);
-let p=[];for(const x of [-.51,0,.51])box(p,x,.08,0,.1,.16,1.15,pal.wood);for(let z=-.46;z<=.46;z+=.23)box(p,0,.19,z,1.20,.055,.19,pal.wood);for(const x of [-.30,.30]){carton(p,x,.53,0,.57,.62,1.05,0);carton(p,x,1.05,0,.55,.42,1.01,1)}let pallet=mesh(p);let dent=[];box(dent,0,1.25,.533,.62,.09,.017,pal.orange);box(dent,.605,.58,0,.017,.30,.15,color(0x87633f));let damaged=mesh(dent);
+// === STAGE 1C START ===
+// 12: steel forks and retained moving mast bounds
+let f=[];box(f,0,.5,1.10,.86,.17,.13,pal.metal);
+for(const x of [-.30,.30]){
+  box(f,x,.3,1.17,.10,.55,.12,pal.metal);
+  box(f,x,.075,1.70,.105,.082,1.12,pal.metal);
+  box(f,x,.51,1.176,.11,.045,.024,pal.dark);
+  for(const y of [.18,.38])cylinder(f,x,y,1.22,.021,.025,pal.dark,'x',10);
+}
+let forks=mesh(f);forks.look='steel';forks.shadowGroup='forklift';
+let ext=[];for(const x of [-.31,.31])box(ext,x,1.45,1.06,.055,2.45,.06,pal.metal);
+let mastExtend=mesh(ext);mastExtend.look='steel';mastExtend.shadowGroup='forklift';
+// === STAGE 1C END ===
+let p=[];for(const x of [-.51,0,.51])box(p,x,.08,0,.1,.16,1.15,pal.wood);for(let z=-.46;z<=.46;z+=.23)box(p,0,.19,z,1.20,.055,.19,pal.wood);for(const x of [-.30,.30]){carton(p,x,.53,0,.57,.62,1.05,0);carton(p,x,1.05,0,.55,.42,1.01,1)}let pallet=mesh(p);pallet.look='card';
+// === STAGE 1C START ===
+// 13: translucent stretch-film shell and highlight strips, no collision geometry
+let filmGeo=[];const filmTint=color(0xdce8e9);
+box(filmGeo,0,.742,0,1.184,1.054,1.066,filmTint);
+const palletFilm=mesh(filmGeo);palletFilm.transparent=.115;
+palletFilm.stage1cFilm=true;palletFilm.noShadow=true;
+let bands=[];
+for(const y of [.28,.44,.65,.85,1.06,1.23]){
+  for(const x of [-.594,.594])box(bands,x,y,0,.002,.009,1.066,color(0xe4edf0));
+  for(const z of [-.535,.535])box(bands,0,y,z,1.185,.009,.002,color(0xe4edf0));
+}
+const palletBands=mesh(bands);palletBands.transparent=.085;
+palletBands.stage1cFilm=true;palletBands.noShadow=true;
+// Quality gate and proximity gate keep the extra batches out of distant scenery.
+function drawStage1CPallet(pose){
+  draw(pallet,pose);
+  if(gl&&(threeEngine||advanced)&&quality>=1&&camPos&&Math.hypot(pose[12]-camPos[0],pose[14]-camPos[2])<24){
+    draw(palletFilm,pose);draw(palletBands,pose);
+  }
+}
+// === STAGE 1C END ===
+let dent=[];box(dent,0,1.25,.533,.62,.09,.017,pal.orange);box(dent,.605,.58,0,.017,.30,.15,color(0x87633f));let damaged=mesh(dent);
 let goalA=[],goalB=[];rect(goalA,0,0,2.45,2.4,pal.yellow,.04);rect(goalB,0,0,1.42,1.52,pal.green,.035);let markA=mesh(goalA),markB=mesh(goalB);let shelfFrame=[];for(const z of [-.83,.83])box(shelfFrame,0,.72,z,.028,1.42,.055,pal.green);box(shelfFrame,0,1.43,0,.028,.055,1.68,pal.green);let shelfMark=mesh(shelfFrame);let beaconA=[],beaconB=[];box(beaconA,0,.07,0,1.75,.10,1.72,color(0x68572d));box(beaconB,0,.07,0,1.75,.10,1.72,color(0x266d50));let ba=mesh(beaconA),bb=mesh(beaconB);
 let arrowA=[],arrowB=[];for(const [ar,col] of [[arrowA,pal.yellow],[arrowB,pal.green]]){tri(ar,[-.35,0,0],[.35,0,0],[0,-.42,0],[0,0,1],col);tri(ar,[.35,0,0],[-.35,0,0],[0,-.42,0],[0,0,-1],col)}let aa=mesh(arrowA),ab=mesh(arrowB);
 let sh=[];box(sh,0,.026,0,1.5,.011,2.3,color(0x323d45));let shadow=mesh(sh);for(const m of [shadow,markA,markB,shelfMark,aa,ab])m.noShadow=true;
@@ -494,9 +545,12 @@ if(cameraMode===3||camPos[1]<5.7){draw(rm,g.pose);if(stage1aAisle)draw(stage1aLE
 // === STAGE 1A END ===
 }for(const g of rackModels){let d=Math.hypot(g.x-camPos[0],g.z-camPos[2]);if(d<(gl?qualityConfig[quality].detail:15))draw(g.m,g.pose);else if(d<(gl?qualityConfig[quality].view:40))draw(g.far,g.pose)}for(const r of receivingModels)if(Math.hypot(r.x-camPos[0],r.z-camPos[2])<(gl?68:42))draw(receivingMesh,r.pose);for(const a of sim.npcs)if(Math.hypot(a.x-camPos[0],a.z-camPos[2])<(gl?45:28))drawNPC(a);if(!threeEngine&&(!advanced||quality<2))draw(shadow,transform(sim.x,0,sim.z,sim.angle));draw(sim.role==='monitor'||sim.onFoot||boardingAnim?emptyTruck:cameraMode===3?interior:truck,transform(sim.x,0,sim.z,sim.angle));if(cameraMode!==3||sim.onFoot||boardingAnim)drawVehicleWheels(transform(sim.x,0,sim.z,sim.angle),playerWheelPhase);if(boardingAnim||sim.onFoot)drawWalker(!boardingAnim&&cameraMode===3);draw(wheelModel,mul(transform(sim.x,0,sim.z,sim.angle),transform(0,cameraMode===3&&!sim.onFoot?1.42:1.58,cameraMode===3&&!sim.onFoot?.18:.16,-wheelVisual*Math.PI/180)));if(sim.height>1.35)draw(mastExtend,transform(sim.x,sim.height-1.35,sim.z,sim.angle));draw(forks,transform(sim.x,sim.height,sim.z,sim.angle));
  if(sim.role==='worker')for(const c of sim.workerCrates)if(c.state!=='held'&&Math.abs(c.p[1]-camPos[2])<60)draw(workerBoxMesh,transform(c.p[0],0,c.p[1]));
- for(let i=sim.index;i<sim.jobs.length;i++){if(i===sim.index&&(sim.carry||sim.helper?.held))continue;const j=sim.jobs[i];draw(pallet,transform(j.p[0],0,j.p[1],j.rot||0));if(j.damage)draw(damaged,transform(j.p[0],0,j.p[1],j.rot||0))}
- for(const done of sim.completed){draw(pallet,transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}
- if(sim.carry){let p=sim.loadPose();if(p){draw(pallet,transform(p.x,p.y,p.z,p.rot));if(sim.job?.damage)draw(damaged,transform(p.x,p.y,p.z,p.rot))}}
+// === STAGE 1C START ===
+// 13: same pallet poses for waiting, delivered, carried cargo
+ for(let i=sim.index;i<sim.jobs.length;i++){if(i===sim.index&&(sim.carry||sim.helper?.held))continue;const j=sim.jobs[i];drawStage1CPallet(transform(j.p[0],0,j.p[1],j.rot||0));if(j.damage)draw(damaged,transform(j.p[0],0,j.p[1],j.rot||0))}
+ for(const done of sim.completed){drawStage1CPallet(transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}
+ if(sim.carry){let p=sim.loadPose();if(p){drawStage1CPallet(transform(p.x,p.y,p.z,p.rot));if(sim.job?.damage)draw(damaged,transform(p.x,p.y,p.z,p.rot))}}
+// === STAGE 1C END ===
  if(sim.goal){const [x,z]=sim.goal;const sy=sim.role==='driver'&&sim.carry&&sim.job?sim.job.shelf:0;draw(sim.carry?markB:markA,transform(x,sy,z));if(sim.carry&&sim.job)draw(shelfMark,transform(sim.job.rackX-sim.job.side*1.22,sy,z));const y=sy+1.75+Math.sin(now/280)*.15;draw(sim.carry?ab:aa,transform(x,y,z,Math.atan2(camPos[0]-x,camPos[2]-z)))}
  if(gl){if(threeEngine){try{threeEngine.render(drawQueue,projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target),camPos,quality,width,height);drawQueue.length=0}catch(e){console.warn("Three.js render fallback",e.message);try{threeEngine.dispose()}catch{}threeEngine=null;rawReady=false;rawGeneration++;canvas.width=width;canvas.height=height;gl.enable(gl.DEPTH_TEST);flushWebGL(viewProj,camPos)}}else flushWebGL(viewProj,camPos)}else softFlush();
 // === STAGE 1A-FIX START ===

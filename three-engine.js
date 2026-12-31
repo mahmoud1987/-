@@ -199,6 +199,14 @@ global.createWarehouseThreeRenderer=function(canvas,context){
       map:m.stage1bSignUV?(textures.signAtlas||null):null,side:T.DoubleSide,toneMapped:false});
   }
   if(m.stage1bGlass){mat.roughness=.18;mat.envMapIntensity=.95;}
+// === STAGE 1C START ===
+// 13: low-opacity reflective film, separate material from office glass
+  if(m.stage1cFilm){
+    mat.map=null;mat.roughness=.24;mat.metalness=0;
+    mat.envMapIntensity=1.05;mat.side=T.FrontSide;
+    mat.depthWrite=false;mat.transparent=true;
+  }
+// === STAGE 1C END ===
   // === STAGE 1B END ===
     // === STAGE 1A-FIX START ===
   // 3: record policy groups for live diagnostics
