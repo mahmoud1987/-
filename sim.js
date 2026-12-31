@@ -48,11 +48,40 @@ class Sim {
  // 16 workers on each side per zone, spread among four lanes and four longitudinal work bays.
  for(let lane=0;lane<4;lane++)for(let bay=0;bay<4;bay++){const center=c+[-33,-13,13,33][bay]+(lane-1.5)*1.4+(i===0&&side===1&&lane===0&&bay===0?10:0),span=2.6+(lane+bay)%3*.4;actors.push({kind:'worker',x:side*[6.15,11.45,13.1,14.85][lane],z:center+(bay%2?1:-1)*1.2,a:bay%2?Math.PI:0,side,center,phase:i*7+lane*2.3+bay*1.7+side,dir:bay%2?-1:1,span,speed:0})}
  const count=i===0||side===-1?7:6;for(let bay=0;bay<count;bay++){const center=c+[-37,-28,-16,-5,7,17,34][bay],dir=bay%2?-1:1;actors.push({kind:'truck',x:side*16.8,z:center+dir*.5,a:dir===1?0:Math.PI,center,phase:i*7+bay*1.3+side,dir,span:2.0+(bay%3)*.3,speed:0,loaded:true})}}}
- return actors.map((a,i)=>({...a,id:'NPC-'+String(i+1),variant:i%4,scale:.94+(i%7)*.02}))}
+ return actors.map((a,i)=>({...a,id:'NPC-'+String(i+1),variant:i%4,scale:.94+(i%7)*.02,walkPhase:i*.71,walkBlend:0,turnWait:0}))}
  npcNear(x,z,pad=0){return this.npcs.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?1.1:.34)+pad)}
- stepNPC(dt){for(const a of this.npcs){if(a===this.helper?.truck)continue;a.phase+=dt;const pause=a.kind==='worker'?a.phase%11>8.2:a.phase%15>12.8;const speed=pause?0:a.kind==='truck'?1.7:1.15;let nz=a.z+a.dir*speed*dt;const player=(this.role!=='monitor'||!this.monitorSeated)&&dist([a.x,nz],[this.viewX,this.viewZ])<(a.kind==='truck'?2.2:1.05);const vehicle=this.role==='driver'&&dist([a.x,nz],[this.x,this.z])<2.0;
- const helperNear=this.helper&&dist([a.x,nz],[this.helper.truck.x,this.helper.truck.z])<(a.kind==='truck'?2.4:1.65);if(helperNear&&a.kind==='worker'){const h=this.helper.truck,side=Math.sign(a.x-h.x)||Math.sign(a.x)||1,choices=[a.x+side*dt*1.1,a.x-side*dt*1.1];const xx=choices.find(x=>!this.collision(x,a.z,.32)&&!this.npcs.some(n=>n!==a&&n!==h&&dist([x,a.z],[n.x,n.z])<(n.kind==='truck'?1.1:.55))&&dist([x,a.z],[h.x,h.z])>dist([a.x,a.z],[h.x,h.z]));if(xx!==undefined){a.x=xx;a.a=side*Math.PI/2;a.speed=1.1}else a.speed=0;continue}const traffic=a.kind==='truck'&&this.npcs.some(n=>n!==a&&n.kind==='truck'&&Math.abs(n.x-a.x)<2.3&&Math.abs(n.z-nz)<2.5);if(!player&&!vehicle&&!helperNear&&!traffic){a.z=nz;a.speed=speed}else a.speed=0;
- if(a.z>=a.center+a.span){a.z=a.center+a.span;a.dir=-1}else if(a.z<=a.center-a.span){a.z=a.center-a.span;a.dir=1}a.a=a.dir===1?0:Math.PI}}
+ stepNPC(dt){for(const a of this.npcs){
+ if(a===this.helper?.truck)continue;
+ a.phase+=dt;
+ if(a.kind==='worker'){
+  const rotate=(target)=>{const d=Math.atan2(Math.sin(target-a.a),Math.cos(target-a.a));a.a+=clamp(d,-4.5*dt,4.5*dt);return Math.abs(d)<.15};
+  const advance=(x,z)=>{const moved=Math.hypot(x-a.x,z-a.z);a.x=x;a.z=z;a.walkPhase+=moved*5.5;a.speed=moved/Math.max(dt,.001);a.walkBlend+=clamp(Math.min(1,a.speed/1.25)-a.walkBlend,-5*dt,5*dt)};
+  const stop=()=>advance(a.x,a.z);
+  const helper=this.helper?.truck;
+  if(helper&&dist([a.x,a.z],[helper.x,helper.z])<1.65){
+   const side=Math.sign(a.x-helper.x)||Math.sign(a.x)||1;
+   const xx=[a.x+side*dt*1.1,a.x-side*dt*1.1].find(x=>!this.collision(x,a.z,.32)&&!this.npcs.some(n=>n!==a&&n!==helper&&dist([x,a.z],[n.x,n.z])<(n.kind==='truck'?1.1:.55))&&dist([x,a.z],[helper.x,helper.z])>dist([a.x,a.z],[helper.x,helper.z]));
+   if(xx!==undefined&&rotate(Math.sign(xx-a.x)*Math.PI/2))advance(xx,a.z);else stop();continue;
+  }
+  const facing=rotate(a.dir===1?0:Math.PI);
+  a.turnWait=Math.max(0,a.turnWait-dt);
+  const remaining=Math.max(0,a.span-a.dir*(a.z-a.center));
+  const pace=(a.phase%11>8.2||a.turnWait>0||!facing)?0:Math.min(1.12+(a.variant||0)*.10,Math.sqrt(3.4*remaining));
+  const nextSpeed=a.speed+clamp(pace-a.speed,-2.4*dt,1.7*dt);
+  const nz=a.z+a.dir*Math.min(remaining,Math.max(0,nextSpeed)*dt);
+  const player=(this.role!=='monitor'||!this.monitorSeated)&&dist([a.x,nz],[this.viewX,this.viewZ])<1.05;
+  const vehicle=this.role==='driver'&&dist([a.x,nz],[this.x,this.z])<2.0;
+  if(player||vehicle||!facing){stop();continue}
+  advance(a.x,nz);
+  if(remaining<=.015||Math.abs(a.z-a.center)>=a.span-.015){a.dir*=-1;a.turnWait=.38;a.speed=0}
+  continue;
+ }
+ const pause=a.phase%15>12.8,speed=pause?0:1.7,nz=a.z+a.dir*speed*dt;
+ const player=(this.role!=='monitor'||!this.monitorSeated)&&dist([a.x,nz],[this.viewX,this.viewZ])<2.2,vehicle=this.role==='driver'&&dist([a.x,nz],[this.x,this.z])<2.0;
+ const helperNear=this.helper&&dist([a.x,nz],[this.helper.truck.x,this.helper.truck.z])<2.4,traffic=this.npcs.some(n=>n!==a&&n.kind==='truck'&&Math.abs(n.x-a.x)<2.3&&Math.abs(n.z-nz)<2.5);
+ if(!player&&!vehicle&&!helperNear&&!traffic){a.z=nz;a.speed=speed}else a.speed=0;
+ if(a.z>=a.center+a.span){a.z=a.center+a.span;a.dir=-1}else if(a.z<=a.center-a.span){a.z=a.center-a.span;a.dir=1}a.a=a.dir===1?0:Math.PI;
+ }}
  startRole(role,level=0,free=false){this.start(level,free||role==='monitor');this.role=role;if(role==='monitor'){this.monitorZone=-1;this.monitorSeated=false;this.onFoot=true;this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=Math.PI;return}if(role==='worker'){this.onFoot=true;this.walkX=-2;this.walkZ=this.z;this.walkAngle=this.angle;this.makeWorkerTasks(level);this.time=free?Infinity:420;}}
  returnToSafe(){if(this.role==='monitor'){this.monitorZone=-1;if(!this.monitorSeated){this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=Math.PI;this.walkSpeed=0}this.post('hint','returned');return true}
  if(this.onFoot){const target=this.role==='worker'?this.goal:[this.x,this.z];if(!target)return false;for(const rad of [1.8,2.2,2.8,3.4,4.2,5.2])for(let n=0;n<8;n++){const a=n*Math.PI/4,x=target[0]+Math.sin(a)*rad,z=target[1]+Math.cos(a)*rad;if(!this.walkBlocked(x,z)){this.walkX=x;this.walkZ=z;this.walkAngle=Math.atan2(target[0]-x,target[1]-z);this.walkSpeed=0;this.post('hint','returned');return true}}return false}
@@ -126,7 +155,7 @@ class Sim {
  const si=Math.sin(this.angle),co=Math.cos(this.angle),candidates=[[1.55,-.25],[-1.55,-.25],[1.7,-.9],[-1.7,-.9],[0,-1.7]];
  for(const [a,b] of candidates){const x=this.x+co*a+si*b,z=this.z-si*a+co*b;if(!this.walkBlocked(x,z)){this.onFoot=true;this.v=0;this.walkX=x;this.walkZ=z;this.walkAngle=this.angle;this.walkSpeed=0;this.post('hint','walkOut');return true}}
  this.post('hint','noExit');return false}
- stepWalk(dt,input){const turn=(input.left?1:0)-(input.right?1:0);this.walkAngle+=turn*dt*2.35;const drive=(input.forward?1:0)-(input.back?1:0),v=drive*(input.brake?3.8:2.35),dx=Math.sin(this.walkAngle)*v*dt,dz=Math.cos(this.walkAngle)*v*dt;let moved=0;if(!this.walkBlocked(this.walkX+dx,this.walkZ)){this.walkX+=dx;moved+=Math.abs(dx)}if(!this.walkBlocked(this.walkX,this.walkZ+dz)){this.walkZ+=dz;moved+=Math.abs(dz)}this.walkSpeed=moved>.001?Math.abs(v):0;this.walkPhase+=moved*5.5;}
+ stepWalk(dt,input){const turn=(input.left?1:0)-(input.right?1:0);this.walkAngle+=turn*dt*2.35;const drive=(input.forward?1:0)-(input.back?1:0),v=drive*(input.brake?2.8:1.65),dx=Math.sin(this.walkAngle)*v*dt,dz=Math.cos(this.walkAngle)*v*dt;let moved=0;if(!this.walkBlocked(this.walkX+dx,this.walkZ)){this.walkX+=dx;moved+=Math.abs(dx)}if(!this.walkBlocked(this.walkX,this.walkZ+dz)){this.walkZ+=dz;moved+=Math.abs(dz)}this.walkSpeed=moved>.001?Math.abs(v):0;this.walkPhase+=moved*5.5;}
  get job(){return this.jobs[this.index]||null}
  get fork(){return [this.x+Math.sin(this.angle)*1.62,this.z+Math.cos(this.angle)*1.62]}
  local(p){const dx=p[0]-this.x,dz=p[1]-this.z,si=Math.sin(this.angle),co=Math.cos(this.angle);return {side:dx*co-dz*si,forward:dx*si+dz*co}}
@@ -165,8 +194,8 @@ class Sim {
  if(this.secured&&!this.carry&&input.back){this.secured=false;this.offset=null;this.post('hint','disengaged');}
  let drive=(input.forward?1:0)-(input.back?1:0);if((this.secured&&!this.carry)||(this.carry&&this.height<.21))drive=0;
  const buttons=(input.left?1:0)-(input.right?1:0),turn=buttons||clamp(Number(input.steer)||0,-1,1);
- let max=this.carry?3.6:5,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}if(this.carry&&drive>0&&!turn&&this.faceShelf&&this.shelfClose){const p=this.loadPose(),d=this.local(this.job.d),f=this.offset?.forward||1.62;const travel=d.forward-f;if(Math.abs(p.z-this.job.d[1])<.64&&travel>-.35&&travel<3){assist=true;max=travel<=.04?0:Math.min(max,Math.max(.45,travel*.85));}}const desired=input.brake?0:drive*(drive===-1?2.8:max);
- const a=input.brake||assist?12:drive?5:5.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
+ let max=this.carry?3.3:4.2,assist=false;if(!this.carry&&!this.secured&&this.job&&drive>0&&!turn){const d=this.local(this.job.p);if(Math.abs(d.side)<.62&&d.forward>1&&d.forward<5.5){assist=true;max=d.forward<=1.64?0:Math.min(max,Math.max(.6,(d.forward-1.64)*.85));}}if(this.carry&&drive>0&&!turn&&this.faceShelf&&this.shelfClose){const p=this.loadPose(),d=this.local(this.job.d),f=this.offset?.forward||1.62;const travel=d.forward-f;if(Math.abs(p.z-this.job.d[1])<.64&&travel>-.35&&travel<3){assist=true;max=travel<=.04?0:Math.min(max,Math.max(.45,travel*.85));}}const desired=input.brake?0:drive*(drive===-1?2.2:Math.min(max,turn?2.8:max));
+ const a=assist?12:input.brake?7.2:drive?2.8:3.5;this.v+=(clamp(desired-this.v,-a*dt,a*dt));if(Math.abs(this.v)<.035)this.v=0;
  if(turn&&Math.abs(this.v)>.05)this.angle+=turn*Math.sign(this.v)*Math.min(1.5,Math.abs(this.v)*.68)*dt;
  let nx=this.x+Math.sin(this.angle)*this.v*dt,nz=this.z+Math.cos(this.angle)*this.v*dt;
  if(Math.abs(this.v)>.04&&this.npcNear(nx,nz,.85)){this.v=0;return;}

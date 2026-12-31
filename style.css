@@ -38,3 +38,30 @@
 
 #workerCarryCount{background:#152637dd;border-radius:7px;padding:4px 7px;color:#ffdb84;font-size:11px}#workerDrop{background:#493923;border-color:#e6bd74;color:#ffe6b4}
 #qualityIntro,#qualityPause{min-height:44px;font-weight:700;letter-spacing:.025em;border-color:#7a93a9;background:linear-gradient(180deg,#334a5d,#1e2e3c);color:#fff}
+
+/* V29: left steering wheel; all directional and lift arrows on the right. */
+.controls{justify-content:flex-end}
+.drive{order:3}
+.operate{order:2}
+.pedal{order:1}
+.wheel-mode [data-control="left"],.wheel-mode [data-control="right"]{visibility:visible}
+.wheel-mode .cab-steering{bottom:calc(18px + env(safe-area-inset-bottom))}
+.cab-active .cabdash{bottom:calc(135px + env(safe-area-inset-bottom))}
+.cab-active .prompt{bottom:calc(215px + env(safe-area-inset-bottom))}
+@media(max-width:650px) and (orientation:portrait){
+ .controls{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-items:end;justify-items:end}
+ .operate{display:contents}
+ .drive{grid-column:2;grid-row:2}
+ .liftControls{grid-column:1;grid-row:2}
+ .pedal{grid-column:1;grid-row:1}
+ #action{grid-column:2;grid-row:1}
+ .wheel-mode .cab-steering{bottom:calc(12px + env(safe-area-inset-bottom))}
+ .cab-active .cabdash{left:8px;transform:none;bottom:calc(194px + env(safe-area-inset-bottom))}
+ .prompt,.wheel-mode .prompt,.walking .prompt{bottom:calc(190px + env(safe-area-inset-bottom))}
+ .cab-active .prompt{bottom:calc(272px + env(safe-area-inset-bottom))}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .wheel-mode .cab-steering{bottom:calc(7px + env(safe-area-inset-bottom))}
+ .cab-active .cabdash{bottom:calc(104px + env(safe-area-inset-bottom))}
+ .cab-active .prompt{bottom:calc(165px + env(safe-area-inset-bottom))}
+}
