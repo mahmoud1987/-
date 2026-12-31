@@ -2,7 +2,7 @@
 A self-contained WebGL forklift game. Open index.html in a browser or serve with GitHub Pages.
 - Six timed stages (28 deliveries, with levels 1–3 in sequence and continuous North → South → Center → South journeys, alternating directions across stages) or free play, 4 camera views including redesigned cab with rotating interactive steering wheel, free look and dashboard, map, sound, collision penalties, score and local high score; distinct wall, rack and movable cargo impacts; 42 × 348 m warehouse (eight times the previous area), four zones, shared geometry and distance-based rendering, three-level shelf delivery (up to 3.50 m fork target), wider clear aisles and spaced rack bays.
 - W/A/S/D or arrow keys to drive; Q/E lift/lower; align forks and Space engages; Q raises, E lowers in the bay, then Space releases. Drag the scene in any view to look around; Shift brakes; H sounds the horn. F exits or boards the forklift with a short animated transition; walk or run with arrows, follow the yellow forklift marker on the map to return. Five walking camera perspectives include front/rear/side/overhead/first person, with drag-to-look. Tap the mini map for an enlarged full warehouse overview or nearby area. Touch buttons work on mobile; switch between a rotating wheel and arrows from the header in any camera view.
-- Arabic and English. No external assets, accounts or warehouse data.
+- Arabic and English. No external runtime CDN, accounts or warehouse data. V31 includes locally hosted licensed assets.
 - Fictional entertainment simulation, not approved industrial operator training.
 
 - Three roles: forklift driver, walking inspector with six checkpoints per stage, or manager monitoring four virtual live CCTV views from a 3D office. NPC workers and forklifts move in designated aisles; all are fictional.
@@ -28,3 +28,12 @@ ACES exposure 1.15, sRGB output, one warm directional light, mild hemisphere and
 
 ## V28 Graphics Foundation Audit
 Explicit mobile DPR limit 1.25 and desktop 1.75; renderer receives already-scaled physical dimensions and sets its internal pixel ratio to 1. Safe procedural PMREM checks core availability and half-float render-target support, with direct PBR lighting fallback. Newly created mesh batches use a narrowly scoped traverse shadow policy, preserving floor/roof non-caster and glass exclusions. Shadow resolution respects GPU maxTextureSize. No addons, simulation or touch/UI changes.
+
+## V31: detailed workers, forklift and supervisor
+The existing V30 floor plan, 128 autonomous workers, 53 autonomous forklifts, roles and controls remain. A restored optional help button assigns one available team forklift; other staff keep working in their bays and the helper returns home afterward. The desktop/high graphics profile displays textured indexed 3D models with many more surface details; distant and fallback profiles use lower-detail geometry. The supervisor uses an alternate blue uniform material. Models are not scans or photographic actors.
+
+Asset credits and licensing:
+- Construction Worker (rigged), [Grab3D](https://grab3d.com/models/characters/construction-worker/), CC0 per source page; adapted, decimated, posed and baked for V31.
+- Forklift, [Mint](https://mint.gg/free-3d-models/forklift), CC0 per source page; adapted, recolored and split for moving forks and wheels.
+- Concrete030, [ambientCG](https://ambientcg.com/view?id=Concrete030), CC0; local base color, normal and roughness textures.
+The Three.js r160 UMD core remains embedded; no ESM dependencies. Textures and compact model buffers are fetched from local static assets, with procedural fallback.

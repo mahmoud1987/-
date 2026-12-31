@@ -8,13 +8,13 @@ def xyz(p):return (p[0],-p[2],p[1])
 def box(name,p,sz,m,b=.025):
  bpy.ops.mesh.primitive_cube_add(size=1,location=xyz(p));o=bpy.context.object;o.name=name;o.dimensions=(sz[0],sz[2],sz[1]);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(m)
  if b:
-  mod=o.modifiers.new('Rounded manufacturing edges','BEVEL');mod.width=min(b,*[x*.45 for x in sz]);mod.segments=3
+  mod=o.modifiers.new('Rounded manufacturing edges','BEVEL');mod.width=min(b,*[x*.45 for x in sz]);mod.segments=2
   nor=o.modifiers.new('Weighted panel normals','WEIGHTED_NORMAL');nor.keep_sharp=True
  return o
 def cylinder(name,p,r,length,m,axis='y',v=24):
  rot=(0,0,0) if axis=='y' else (0,math.pi/2,0) if axis=='x' else (math.pi/2,0,0)
  bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=length,location=xyz(p),rotation=rot);o=bpy.context.object;o.name=name;o.data.materials.append(m)
- be=o.modifiers.new('Machined seam','BEVEL');be.width=.009;be.segments=2
+ be=o.modifiers.new('Machined seam','BEVEL');be.width=.009;be.segments=1
  for face in o.data.polygons:face.use_smooth=len(face.vertices)==4
  return o
 def beam(name,p,q,r,m):
@@ -55,6 +55,23 @@ box('Mast crossmember',(0,2.72,.95),(.85,.12,.20),D,.014)
 cylinder('Strobe base',(-.39,2.53,-.66),.10,.065,D)
 cylinder('Amber beacon',(-.39,2.595,-.66),.085,.10,L)
 box('Rear ID plate',(0,.97,-1.226),(.31,.06,.014),W,.006)
+# === STAGE 1C START ===
+# 12: fork chassis industrial details
+# Reuse the existing eight materials; detail stays inside the original vehicle envelope.
+for x in [-.425,.425]:
+ box('Mast roller carriage cover',(x*.80,1.34,1.076),(.105,.39,.045),D,.012)
+ for y in [.48,2.18]:cylinder('Mast mounting bolt',(x*.80,y,1.075),.027,.036,M,'x',12)
+ beam('Hydraulic return hose',(x*.84,.57,.82),(x*.84,1.73,.84),.015,R)
+ beam('Hydraulic upper bend',(x*.84,1.73,.84),(x*.75,2.02,.91),.015,R)
+ box('Counterweight panel inset',(x*1.31,.94,-.70),(.026,.13,.51),D,.012)
+ box('Grip beside cab',(x*1.1,1.57,-.67),(.04,.36,.05),M,.012)
+ box('Protective seat belt inset',(x*.45,1.25,-.40),(.035,.08,.23),R,.008)
+ for z in [-.92,-.80,-.68]:box('Engine top cooling slot',(x*.71,1.088,z),(.24,.008,.025),D,.003)
+box('Rear towing eye',(0,.37,-1.25),(.14,.08,.035),M,.01)
+box('Instrument bezel',(0,1.252,.31),(.21,.013,.13),D,.008)
+for x in [-.072,0,.072]:box('Instrument indicator',(x,1.261,.30),(.035,.006,.025),L,.002)
+
+# === STAGE 1C END ===
 # Store the authored model as interleaved position, smooth normal and sRGB color for the renderer.
 # Material group labels preserve realistic roughness/metallic categories.
 deps=bpy.context.evaluated_depsgraph_get(); data={}

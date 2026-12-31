@@ -34,6 +34,16 @@ for x in [-.112,.112]:
 for z in [-.158,.158]:box('Horizontal reflective tape',(0,1.165,z),(.355,.042,.011),REF,.004)
 box('Belt',(0,1.048,0),(.33,.052,.22),BOOT,.009);box('Belt buckle',(0,1.048,.117),(.045,.033,.013),REF,.005)
 ell('Neck',(0,1.61,0),(.060,.10,.059),SK)
+# === STAGE 1C START ===
+# 14: reflective workwear detail
+# Existing articulated body: no new joint, no new material group.
+box('Vest front zipper',(0,1.335,.146),(.016,.30,.012),SH,.003)
+for x in [-.105,.105]:
+ box('Pocket flap',(x,1.235,.155),(.086,.018,.008),REF,.003)
+ box('High-vis waist edge',(x,1.109,.126),(.125,.021,.012),VEST,.003)
+ box('Reflective shoulder tab',(x,1.544,.104),(.048,.028,.048),REF,.004)
+
+# === STAGE 1C END ===
 part='workerHead'
 ell('Head cranium',(0,1.755,-.012),(.123,.151,.113),SK,26,16)
 ell('Jaw',(0,1.694,.025),(.097,.091,.084),SK,22,14)
@@ -48,6 +58,14 @@ ell('Hard hat dome',(0,1.864,-.014),(.166,.087,.152),HELMET,30,16)
 box('Hat brim',(0,1.82,.08),(.294,.025,.22),HELMET,.016)
 ell('Helmet edge',(0,1.831,-.013),(.175,.021,.158),HELMET,28,10)
 box('Helmet ribs',(0,1.94,-.01),(.023,.012,.17),HELMET,.005)
+# === STAGE 1C START ===
+# 14: helmet detail
+# Low-profile helmet ribs and chin strap blend into the existing head geometry.
+for x in [-.07,.07]:
+ box('Hard hat reinforcing rib',(x,1.934,-.03),(.016,.013,.12),HELMET,.005)
+ taper('Helmet strap',(x*1.60,1.78,.018),(x*.75,1.68,.065),.008,.007,HA)
+
+# === STAGE 1C END ===
 part='workerArm'
 ell('Shoulder',(0,-.055,0),(.085,.105,.088),SH)
 taper('Sleeve upper',(0,-.07,0),(0,-.30,0),.080,.064,SH)
@@ -57,6 +75,11 @@ ell('Cuff',(0,-.51,0),(.053,.028,.055),SH)
 ell('Hand palm',(0,-.57,.013),(.051,.074,.037),SK,16,10)
 for x in [-.028,-.010,.010,.029]:ell('Finger',(x,-.616,.015),(.010,.037,.016),SK,10,6)
 ell('Thumb',(.042,-.565,.033),(.019,.038,.016),SK,12,8)
+# === STAGE 1C START ===
+# 15: arm detail preserves joint origin
+box('Sleeve cuff seam',(0,-.497,.05),(.083,.018,.012),SH,.004)
+
+# === STAGE 1C END ===
 part='workerLeg'
 ell('Hip',(0,-.025,0),(.095,.10,.098),SH)
 taper('Upper work trousers',(0,-.02,0),(0,-.42,0),.087,.069,SH)

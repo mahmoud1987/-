@@ -65,3 +65,6 @@
  .cab-active .cabdash{bottom:calc(104px + env(safe-area-inset-bottom))}
  .cab-active .prompt{bottom:calc(165px + env(safe-area-inset-bottom))}
 }
+
+.help-quick{position:absolute;z-index:3;left:12px;top:34%;display:grid;gap:4px;text-align:center;max-width:150px}.help-quick button{font-weight:800;font-size:12px;background:#214b63e8;border:1px solid #79cceb;border-radius:9px;padding:8px 10px;color:#e7f9ff}.help-quick button:disabled{opacity:.75}.help-quick small{font-size:10px;color:#a0edce;background:#0c1928df;border-radius:6px;padding:3px 4px}
+@media(max-height:480px) and (orientation:landscape){.help-quick{top:auto;bottom:116px;left:12px;max-width:115px}.help-quick button{font-size:10px;padding:6px}.help-quick small{font-size:9px}}

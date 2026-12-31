@@ -26,7 +26,7 @@ function renderDimensions(now){
   // Physical pixel dimensions. The Three renderer uses DPR=1 to avoid multiplying again.
   return {aspect:w/h,width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),pixelRatio};
 }
-Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
+Object.defineProperty(window,'warehouseGraphicsStatus',{configurable:true,get:()=>({renderer:graphicsName,quality,resolutionFactor,contextLost,pixelRatioCap:isMobileGraphicsDevice()?1.25:1.75,environment:threeEngine?.environmentStatus||'unavailable',realCarry:!!threeEngine?.realCarryReady,realSeated:!!threeEngine?.realSeatedReady,realMonitor:!!threeEngine?.realMonitorReady,realWorker:!!threeEngine?.realWorkerReady,realForklift:!!threeEngine?.realForkReady,concrete:threeEngine?.concreteStatus||'unavailable',pbr:threeEngine?.pbrStatus||null,drawCalls:threeEngine?.calls||0,updatedInstances:threeEngine?.updatedInstances||0})});
 
 let steeringPreference='auto';try{steeringPreference=localStorage.getItem('warehouse-steering')||'auto'}catch{}
 let lang='ar',cameraMode=0,cabYaw=0,cabPitch=-.10,wheelAngle=0,wheelVisual=0,wheelPointer=null,wheelPrev=0,muted=false,soundCtx,motor,gain,last=0,navState='intro',toastTimer,scoreCarry=0;try{lang=localStorage.getItem('warehouse-lang')||'ar';muted=localStorage.getItem('warehouse-muted')==='1'}catch{}
@@ -88,7 +88,7 @@ function endWheel(e){if(e.pointerId!==wheelPointer)return;wheelPointer=null;whee
 for(const type of ['pointerup','pointercancel','lostpointercapture'])steering.addEventListener(type,endWheel);
 function animateWheel(dt){let buttons=(input.right?1:0)-(input.left?1:0),target=sim.mode==='playing'?(buttons?buttons*135:wheelPointer!==null?wheelAngle:0):0;wheelVisual+=(target-wheelVisual)*Math.min(1,dt*10);if(Math.abs(target-wheelVisual)<.35)wheelVisual=target;wheelRotor.style.transform='rotate('+wheelVisual.toFixed(1)+'deg)';steering.setAttribute('aria-valuenow',Math.round(wheelVisual));}
 const map=$('map'),mc=map.getContext('2d'),bigMap=$('bigMap'),bc=bigMap.getContext('2d');let mapZoom=4,mapOpen=false,mapWasPlaying=false;
-function drawWarehouseMap(c,ctx,zoom=1){const w=c.width,h=c.height,zSpan=bounds.z*2/zoom,z0=Math.max(-bounds.z,Math.min(bounds.z-zSpan,sim.viewZ-zSpan/2)),pad=8,sx=(w-2*pad)/(bounds.x*2),sz=(h-2*pad)/zSpan;function xy(x,z){return [pad+(x+bounds.x)*sx,pad+(z-z0)*sz]}ctx.clearRect(0,0,w,h);ctx.fillStyle='#172c3e';ctx.fillRect(0,0,w,h);ctx.save();ctx.beginPath();ctx.rect(pad,pad,w-2*pad,h-2*pad);ctx.clip();ctx.fillStyle='#263e4e';ctx.fillRect(pad,pad,w-2*pad,h-2*pad);for(const [i,center] of zoneCenters.entries()){const [,y]=xy(0,center);ctx.fillStyle='#1a3345';ctx.fillRect(pad,y-2,w-2*pad,4);if(w>250){ctx.fillStyle='#91afc3';ctx.font='bold 14px system-ui';ctx.fillText('ZONE '+(i+1),pad+10,y-8)}}for(const [x,z,ww,dd,id] of barriers){if(z<z0-3||z>z0+zSpan+3)continue;let [a,b]=xy(x-ww/2,z-dd/2);ctx.fillStyle=id?'#466f68':'#637585';ctx.fillRect(a,b,Math.max(1,ww*sx),Math.max(1,dd*sz))}for(const j of sim.jobs.slice(sim.index+(sim.carry?1:0))){let [x,z]=xy(...j.p);ctx.fillStyle='#ffc541';ctx.fillRect(x-3,z-3,6,6)}if(sim.goal){let [x,z]=xy(...sim.goal);ctx.strokeStyle=sim.carry?'#49edac':'#ffc541';ctx.lineWidth=w>250?4:2;ctx.beginPath();ctx.arc(x,z,w>250?11:6,0,7);ctx.stroke()}for(const j of sim.completed){let [x,z]=xy(...j.p);ctx.fillStyle='#3c987b';ctx.fillRect(x-3,z-3,6,6)}for(const a of sim.npcs){let [ax,az]=xy(a.x,a.z);ctx.fillStyle=a.kind==='truck'?'#f5a657':'#84d6ff';ctx.fillRect(ax-2,az-2,a.kind==='truck'?5:3,a.kind==='truck'?5:3)}if(sim.onFoot&&sim.role==='driver'){const [tx,tz]=xy(sim.x,sim.z);ctx.fillStyle='#ffc541';ctx.fillRect(tx-6,tz-5,12,10);ctx.strokeStyle='#fff2a5';ctx.lineWidth=2;ctx.strokeRect(tx-6,tz-5,12,10)}let [x,z]=xy(sim.viewX,sim.viewZ),k=w>250?1.7:1;ctx.save();ctx.translate(x,z);ctx.rotate(-sim.viewAngle);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,7*k);ctx.lineTo(5*k,-4*k);ctx.lineTo(-5*k,-4*k);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();ctx.strokeStyle='#91afc3';ctx.strokeRect(pad,pad,w-2*pad,h-2*pad)}
+function drawWarehouseMap(c,ctx,zoom=1){const w=c.width,h=c.height,zSpan=bounds.z*2/zoom,z0=Math.max(-bounds.z,Math.min(bounds.z-zSpan,sim.viewZ-zSpan/2)),pad=8,sx=(w-2*pad)/(bounds.x*2),sz=(h-2*pad)/zSpan;function xy(x,z){return [pad+(x+bounds.x)*sx,pad+(z-z0)*sz]}ctx.clearRect(0,0,w,h);ctx.fillStyle='#172c3e';ctx.fillRect(0,0,w,h);ctx.save();ctx.beginPath();ctx.rect(pad,pad,w-2*pad,h-2*pad);ctx.clip();ctx.fillStyle='#263e4e';ctx.fillRect(pad,pad,w-2*pad,h-2*pad);for(const [i,center] of zoneCenters.entries()){const [,y]=xy(0,center);ctx.fillStyle='#1a3345';ctx.fillRect(pad,y-2,w-2*pad,4);if(w>250){ctx.fillStyle='#91afc3';ctx.font='bold 14px system-ui';ctx.fillText('ZONE '+(i+1),pad+10,y-8)}}for(const [x,z,ww,dd,id] of barriers){if(z<z0-3||z>z0+zSpan+3)continue;let [a,b]=xy(x-ww/2,z-dd/2);ctx.fillStyle=id?'#466f68':'#637585';ctx.fillRect(a,b,Math.max(1,ww*sx),Math.max(1,dd*sz))}for(const j of sim.jobs.slice(sim.index+(sim.carry?1:0))){let [x,z]=xy(...j.p);ctx.fillStyle='#ffc541';ctx.fillRect(x-3,z-3,6,6)}if(sim.goal){let [x,z]=xy(...sim.goal);ctx.strokeStyle=sim.carry?'#49edac':'#ffc541';ctx.lineWidth=w>250?4:2;ctx.beginPath();ctx.arc(x,z,w>250?11:6,0,7);ctx.stroke()}for(const j of sim.completed){let [x,z]=xy(...j.p);ctx.fillStyle='#3c987b';ctx.fillRect(x-3,z-3,6,6)}for(const a of sim.npcs){let [ax,az]=xy(a.x,a.z);ctx.fillStyle=a===sim.helper?.truck?'#4af5c3':a.kind==='truck'?'#f5a657':'#84d6ff';ctx.fillRect(ax-2,az-2,a.kind==='truck'?5:3,a.kind==='truck'?5:3)}if(sim.onFoot&&sim.role==='driver'){const [tx,tz]=xy(sim.x,sim.z);ctx.fillStyle='#ffc541';ctx.fillRect(tx-6,tz-5,12,10);ctx.strokeStyle='#fff2a5';ctx.lineWidth=2;ctx.strokeRect(tx-6,tz-5,12,10)}let [x,z]=xy(sim.viewX,sim.viewZ),k=w>250?1.7:1;ctx.save();ctx.translate(x,z);ctx.rotate(-sim.viewAngle);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,7*k);ctx.lineTo(5*k,-4*k);ctx.lineTo(-5*k,-4*k);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();ctx.strokeStyle='#91afc3';ctx.strokeRect(pad,pad,w-2*pad,h-2*pad)}
 function goalDistance(){if(sim.role==='worker')return sim.goal?dist([sim.walkX,sim.walkZ],sim.goal):0;if(sim.role==='monitor')return sim.goal?dist([sim.walkX,sim.walkZ],sim.goal):0;if(sim.onFoot)return sim.boardDistance;return sim.goal?dist([sim.x,sim.z],sim.goal):0}function drawMap(){drawWarehouseMap(map,mc,sim.role==='monitor'||goalDistance()>38?1:4);if(mapOpen)drawWarehouseMap(bigMap,bc,mapZoom)}
 function closeMap(){if(!mapOpen)return;$('mapModal').classList.add('hidden');mapOpen=false;if(mapWasPlaying&&sim.mode==='paused')sim.mode='playing';mapWasPlaying=false}
 $('mapOpen').onclick=()=>{if(sim.mode!=='playing')return;mapWasPlaying=true;sim.mode='paused';release();mapOpen=true;mapZoom=sim.role==='monitor'||goalDistance()>38?1:4;$('mapModal').classList.remove('hidden');drawMap()};
@@ -108,9 +108,9 @@ function advanceReturn(dt){const a=returnAnim;if(!a)return;a.t=Math.min(a.durati
  if(a.walking){sim.walkPhase+=dist([sim.walkX,sim.walkZ],[x,z])*5.5;sim.walkX=x;sim.walkZ=z;sim.walkAngle=heading;sim.walkSpeed=1.5}else{sim.x=x;sim.z=z;sim.angle=heading;sim.v=0}
  if(u>=1){if(a.walking){sim.walkAngle=a.angle;sim.walkSpeed=0}else sim.angle=a.angle;returnAnim=null;release();notify('returned');updateHUD()}
 }
-$('mapReturn').onclick=autoReturn;$('walkReturn').onclick=autoReturn;$('mapOverview').onclick=()=>{mapZoom=1;drawMap()};$('mapNear').onclick=()=>{mapZoom=4;drawMap()};
+$('mapReturn').onclick=autoReturn;$('walkReturn').onclick=autoReturn;$('helperButton').onclick=()=>{if(returnAnim||boardingAnim)return;if(!sim.requestHelp()&&!sim.helper)notify('helperUnavailable');updateHUD()};$('mapOverview').onclick=()=>{mapZoom=1;drawMap()};$('mapNear').onclick=()=>{mapZoom=4;drawMap()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&mapOpen){e.stopImmediatePropagation();closeMap()}},true);
-let prevHud='';function updateHUD(){let ready=!!sim.ready;const h=sim.hint;$('levelName').textContent=(sim.free?T('freeplay'):T('mission')+' '+levels[sim.level].name)+(sim.job?' · '+tr[lang].regions[sim.job.routeFrom]+' → '+tr[lang].regions[sim.job.routeTo]:'');$('objective').textContent=sim.onFoot?T('walk'):T(sim.carry?'deliver':'pickup')+' · '+(sim.carry?(sim.job?.slot||'R')+' · '+(tr[lang].floorNames[shelfHeights.indexOf(sim.job?.shelf)]||''):'P-'+String(sim.index+1).padStart(2,'0'));$('hint').textContent=T(h)+' · '+T(sim.onFoot?'truckMarker':'distance')+' '+Math.round(goalDistance())+' m';$('shelfTarget').classList.toggle('hidden',!sim.carry||sim.onFoot);$('shelfTarget').classList.toggle('height-ready',!!sim.carry&&sim.shelfHeightOK);$('shelfTarget').textContent=sim.carry&&sim.job?T('liftLevel')+' '+sim.height.toFixed(2)+' / '+sim.targetHeight.toFixed(2)+' m':'';$('todo').textContent=sim.index+' / '+sim.jobs.length;$('progress').style.width=(sim.index/sim.jobs.length*100)+'%';$('time').textContent=sim.free?'∞':Math.floor(sim.time/60).toString().padStart(2,'0')+':'+Math.floor(sim.time%60).toString().padStart(2,'0');$('score').textContent=scoreCarry+sim.score;$('speed').textContent=Math.round(Math.abs(sim.onFoot?sim.walkSpeed:sim.v)*3.6);$('health').textContent=sim.health+'%';$('health').style.color=sim.health<40?'#ff7976':'#ecffff';$('action').classList.toggle('ready',ready);$('actionLabel').textContent=T(sim.onFoot?'board':sim.carry?'releaseBtn':sim.secured?'raiseBtn':'secureBtn');$('action').classList.toggle('waiting',!sim.onFoot&&sim.secured&&!sim.carry);$('cabDash').classList.toggle('hidden',sim.onFoot||cameraMode!==3||sim.mode!=='playing');updateSteering();$('app').classList.toggle('cab-active',!sim.onFoot&&cameraMode===3&&sim.mode==='playing');$('app').classList.toggle('walking',sim.onFoot);$('walkQuick').classList.toggle('hidden',!sim.onFoot||sim.mode!=='playing');$('workerDrop').classList.toggle('hidden',sim.role!=='worker'||!sim.heldCrates.length);$('workerCarryCount').classList.toggle('hidden',sim.role!=='worker');$('workerCarryCount').textContent=T('carriedCrates')+': '+sim.heldCrates.length+' / 2';$('walkReturn').disabled=false;$('mapReturn').disabled=false;$('walkReturn').textContent=T(returnAnim?'cancelReturn':'autoReturn');$('mapReturn').textContent=T(returnAnim?'cancelReturn':'autoReturn');$('app').classList.toggle('returning',!!returnAnim);$('supervisorStatus').classList.toggle('hidden',sim.role==='monitor'||sim.mode!=='playing');$('supervisorStatus').textContent=T('supervisorWatching')+' · CAM '+String(sim.supervisor.camera+1).padStart(2,'0')+' · '+T('supervisorChecked')+': '+sim.supervisor.checked;if(returnAnim){$('hint').textContent=T('returning')+' '+Math.round(returnAnim.t/returnAnim.duration*100)+'%';}for(const [i,key] of ['forward','left','back','right'].entries()){$('label-'+key).textContent=sim.onFoot?tr[lang].walkControls[i]:['W','A','S','D'][i]}$('truckLegend').classList.toggle('hidden',!sim.onFoot||sim.role!=='driver');$('brakeLabel').textContent=T(sim.onFoot?'run':'brake');$('cabSpeed').textContent=Math.round(Math.abs(sim.v)*3.6);$('cabLift').textContent=sim.height.toFixed(2)+' m';$('cabGear').textContent=sim.v>.05?'F':sim.v<-.05?'R':'N';$('prompt').textContent=T(h);const monitoring=sim.role==='monitor'&&sim.monitorSeated&&sim.mode!=='intro',managerWalk=sim.role==='monitor'&&!sim.monitorSeated,worker=sim.role==='worker';$('app').classList.toggle('monitoring',monitoring);$('app').classList.toggle('manager-walk',managerWalk);$('app').classList.toggle('worker-role',worker);$('monitorPanel').classList.toggle('hidden',!monitoring);if(monitoring){$('levelName').textContent=T('monitorRole');$('objective').textContent=sim.monitorZone<0?T('office'):T('cameraZone')+' '+(sim.monitorZone+1);$('hint').textContent=sim.npcs.filter(a=>a.kind==='worker').length+' '+T('people')+' · '+sim.npcs.filter(a=>a.kind==='truck').length+' '+T('vehicles');$('time').textContent=T('live');$('todo').textContent='CCTV';$('monitorTitle').textContent=sim.monitorZone<0?T('office'):T('cameraZone')+' '+(sim.monitorZone+1);$('progress').style.width='100%';for(let i=-1;i<4;i++)$('cctv-'+(i+1)).classList.toggle('selected',i===sim.monitorZone)}else if(managerWalk){$('levelName').textContent=T('monitorRole');$('objective').textContent=T('office');$('hint').textContent=T(h);$('actionLabel').textContent=T('sitDesk');$('todo').textContent='CCTV';$('progress').style.width='0%'}else if(worker){$('levelName').textContent=T('workerRole');$('objective').textContent=T(sim.collectingCrates?'pickCrate':sim.workerGoal?.type==='crates'?'deliverCrates':'inspect')+' · '+(sim.workerGoal?.label||'');$('hint').textContent=T(h)+' · '+T('distance')+' '+Math.round(goalDistance())+' m';$('actionLabel').textContent=T(sim.collectingCrates?'pickCrate':sim.workerGoal?.type==='crates'?'deliverCrates':'inspect');$('todo').textContent=sim.workerIndex+' / '+sim.workerTasks.length;$('progress').style.width=(sim.workerIndex/sim.workerTasks.length*100)+'%'}if(returnAnim){$('hint').textContent=T('returning')+' '+Math.round(returnAnim.t/returnAnim.duration*100)+'%';$('prompt').textContent=T('returning')}}
+let prevHud='';function updateHUD(){let ready=!!sim.ready;const h=sim.hint;$('levelName').textContent=(sim.free?T('freeplay'):T('mission')+' '+levels[sim.level].name)+(sim.job?' · '+tr[lang].regions[sim.job.routeFrom]+' → '+tr[lang].regions[sim.job.routeTo]:'');$('objective').textContent=sim.onFoot?T('walk'):T(sim.carry?'deliver':'pickup')+' · '+(sim.carry?(sim.job?.slot||'R')+' · '+(tr[lang].floorNames[shelfHeights.indexOf(sim.job?.shelf)]||''):'P-'+String(sim.index+1).padStart(2,'0'));$('hint').textContent=T(h)+' · '+T(sim.onFoot?'truckMarker':'distance')+' '+Math.round(goalDistance())+' m';$('shelfTarget').classList.toggle('hidden',!sim.carry||sim.onFoot);$('shelfTarget').classList.toggle('height-ready',!!sim.carry&&sim.shelfHeightOK);$('shelfTarget').textContent=sim.carry&&sim.job?T('liftLevel')+' '+sim.height.toFixed(2)+' / '+sim.targetHeight.toFixed(2)+' m':'';$('todo').textContent=sim.index+' / '+sim.jobs.length;$('progress').style.width=(sim.index/sim.jobs.length*100)+'%';$('time').textContent=sim.free?'∞':Math.floor(sim.time/60).toString().padStart(2,'0')+':'+Math.floor(sim.time%60).toString().padStart(2,'0');$('score').textContent=scoreCarry+sim.score;$('speed').textContent=Math.round(Math.abs(sim.onFoot?sim.walkSpeed:sim.v)*3.6);$('health').textContent=sim.health+'%';$('health').style.color=sim.health<40?'#ff7976':'#ecffff';$('action').classList.toggle('ready',ready);$('actionLabel').textContent=T(sim.onFoot?'board':sim.carry?'releaseBtn':sim.secured?'raiseBtn':'secureBtn');$('action').classList.toggle('waiting',!sim.onFoot&&sim.secured&&!sim.carry);$('cabDash').classList.toggle('hidden',sim.onFoot||cameraMode!==3||sim.mode!=='playing');updateSteering();$('app').classList.toggle('cab-active',!sim.onFoot&&cameraMode===3&&sim.mode==='playing');$('app').classList.toggle('walking',sim.onFoot);$('walkQuick').classList.toggle('hidden',!sim.onFoot||sim.mode!=='playing');$('workerDrop').classList.toggle('hidden',sim.role!=='worker'||!sim.heldCrates.length);$('workerCarryCount').classList.toggle('hidden',sim.role!=='worker');$('workerCarryCount').textContent=T('carriedCrates')+': '+sim.heldCrates.length+' / 2';$('walkReturn').disabled=false;$('mapReturn').disabled=false;$('walkReturn').textContent=T(returnAnim?'cancelReturn':'autoReturn');$('mapReturn').textContent=T(returnAnim?'cancelReturn':'autoReturn');$('app').classList.toggle('returning',!!returnAnim);$('helpQuick').classList.toggle('hidden',sim.role!=='driver'||sim.mode!=='playing');$('helperButton').disabled=!!sim.helper||sim.carry||sim.secured||!!returnAnim;$('helperButton').textContent=T(sim.helper?'helperWorking':'help');$('teamDone').textContent=T('teamDone')+': '+sim.teamDone;$('supervisorStatus').classList.toggle('hidden',sim.role==='monitor'||sim.mode!=='playing');$('supervisorStatus').textContent=T('supervisorWatching')+' · CAM '+String(sim.supervisor.camera+1).padStart(2,'0')+' · '+T('supervisorChecked')+': '+sim.supervisor.checked;if(returnAnim){$('hint').textContent=T('returning')+' '+Math.round(returnAnim.t/returnAnim.duration*100)+'%';}for(const [i,key] of ['forward','left','back','right'].entries()){$('label-'+key).textContent=sim.onFoot?tr[lang].walkControls[i]:['W','A','S','D'][i]}$('truckLegend').classList.toggle('hidden',!sim.onFoot||sim.role!=='driver');$('brakeLabel').textContent=T(sim.onFoot?'run':'brake');$('cabSpeed').textContent=Math.round(Math.abs(sim.v)*3.6);$('cabLift').textContent=sim.height.toFixed(2)+' m';$('cabGear').textContent=sim.v>.05?'F':sim.v<-.05?'R':'N';$('prompt').textContent=T(h);const monitoring=sim.role==='monitor'&&sim.monitorSeated&&sim.mode!=='intro',managerWalk=sim.role==='monitor'&&!sim.monitorSeated,worker=sim.role==='worker';$('app').classList.toggle('monitoring',monitoring);$('app').classList.toggle('manager-walk',managerWalk);$('app').classList.toggle('worker-role',worker);$('monitorPanel').classList.toggle('hidden',!monitoring);if(monitoring){$('levelName').textContent=T('monitorRole');$('objective').textContent=sim.monitorZone<0?T('office'):T('cameraZone')+' '+(sim.monitorZone+1);$('hint').textContent=sim.npcs.filter(a=>a.kind==='worker').length+' '+T('people')+' · '+sim.npcs.filter(a=>a.kind==='truck').length+' '+T('vehicles');$('time').textContent=T('live');$('todo').textContent='CCTV';$('monitorTitle').textContent=sim.monitorZone<0?T('office'):T('cameraZone')+' '+(sim.monitorZone+1);$('progress').style.width='100%';for(let i=-1;i<4;i++)$('cctv-'+(i+1)).classList.toggle('selected',i===sim.monitorZone)}else if(managerWalk){$('levelName').textContent=T('monitorRole');$('objective').textContent=T('office');$('hint').textContent=T(h);$('actionLabel').textContent=T('sitDesk');$('todo').textContent='CCTV';$('progress').style.width='0%'}else if(worker){$('levelName').textContent=T('workerRole');$('objective').textContent=T(sim.collectingCrates?'pickCrate':sim.workerGoal?.type==='crates'?'deliverCrates':'inspect')+' · '+(sim.workerGoal?.label||'');$('hint').textContent=T(h)+' · '+T('distance')+' '+Math.round(goalDistance())+' m';$('actionLabel').textContent=T(sim.collectingCrates?'pickCrate':sim.workerGoal?.type==='crates'?'deliverCrates':'inspect');$('todo').textContent=sim.workerIndex+' / '+sim.workerTasks.length;$('progress').style.width=(sim.workerIndex/sim.workerTasks.length*100)+'%'}if(returnAnim){$('hint').textContent=T('returning')+' '+Math.round(returnAnim.t/returnAnim.duration*100)+'%';$('prompt').textContent=T('returning')}}
 let soft=null;if(!gl)try{soft=canvas.getContext('2d')}catch{}if(!gl&&!soft){graphicsName='unavailable';$('error').classList.remove('hidden')}
 let softVP,softEye,softFaces=[],softLast=0;
 const baselineVS='attribute vec3 aPos;attribute vec3 aNormal;attribute vec3 aColor;uniform mat4 uVP;uniform mat4 uModel;uniform vec3 uEye;varying vec3 vCol;varying float vDist;void main(){vec4 world=uModel*vec4(aPos,1.);vec3 n=normalize(mat3(uModel)*aNormal);float d=max(dot(n,normalize(vec3(-.45,.88,-.35))),0.);float fill=max(dot(n,normalize(vec3(.65,.2,.4))),0.);vCol=aColor*(.56+.54*d+.18*fill);vDist=distance(world.xyz,uEye);gl_Position=uVP*world;}';
@@ -188,7 +188,28 @@ function softFlush(){soft.fillStyle='#66727b';soft.fillRect(0,0,canvas.width,can
 
 let seed=19;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function brace(a,p,q,w,d,c){const v=q.map((x,i)=>x-p[i]),l=Math.hypot(...v),u=norm(v),r=norm(cross(Math.abs(u[0])>.95?[0,0,1]:[1,0,0],u)),t=cross(r,u),g=[];box(g,0,0,0,w,l,d,c);for(let i=0;i<g.length;i+=9){for(let k=0;k<3;k++){a.push((p[k]+q[k])/2+r[k]*g[i]+u[k]*g[i+1]+t[k]*g[i+2])}for(let k=0;k<3;k++)a.push(r[k]*g[i+3]+u[k]*g[i+4]+t[k]*g[i+5]);a.push(g[i+6],g[i+7],g[i+8])}}
-function carton(a,x,y,z,w,h,d,ci=0){box(a,x,y,z,w,h,d,pal.card[ci%3]);box(a,x,y+h/2+.004,z,.07,.009,d,pal.tape);box(a,x+w/2+.004,y+.035,z,.009,.11,.20,pal.white);for(let j=0;j<6;j++)box(a,x+w/2+.011,y+.035,z-.068+j*.026,.006,.064,.008,pal.dark);box(a,x,y+.04,z+d/2+.004,w*.22,.12,.008,pal.white);for(let j=0;j<8;j++)box(a,x-w*.087+j*w*.024,y+.04,z+d/2+.011,w*.009,.065,.007,pal.dark);box(a,x,y,z+d/2+.007,w*.025,h*.86,.008,pal.tape)}
+// === STAGE 1B START ===
+// Task 2: improve cardboard face shading, folded seams, tape and barcodes
+function carton(a,x,y,z,w,h,d,ci=0){
+  const base=pal.card[ci%3],begin=a.length;
+  box(a,x,y,z,w,h,d,base);
+  for(let i=begin;i<a.length;i+=9){
+    const shade=.94+.09*(a[i+1]-y+h/2)/h+.025*Math.max(0,a[i+4]);
+    for(let k=6;k<9;k++)a[i+k]=Math.min(1,a[i+k]*shade);
+  }
+  const Z=(cx,cy,ww,hh,col,off=.006)=>{let zz=z+d/2+off;quad(a,[cx+ww/2,cy-hh/2,zz],[cx+ww/2,cy+hh/2,zz],[cx-ww/2,cy+hh/2,zz],[cx-ww/2,cy-hh/2,zz],[0,0,1],col);};
+  const X=(cz,cy,dd,hh,col,off=.006)=>{let xx=x+w/2+off;quad(a,[xx,cy-hh/2,cz-dd/2],[xx,cy+hh/2,cz-dd/2],[xx,cy+hh/2,cz+dd/2],[xx,cy-hh/2,cz+dd/2],[1,0,0],col);};
+  const top=y+h/2+.004,tapeWidth=Math.min(.07,w*.16);
+  quad(a,[x-tapeWidth/2,top,z-d/2],[x-tapeWidth/2,top,z+d/2],[x+tapeWidth/2,top,z+d/2],[x+tapeWidth/2,top,z-d/2],[0,1,0],pal.tape);
+  const seam=base.map(v=>v*.72),labelY=y+Math.min(.035,h*.06);
+  Z(x,y+h*.43,w*.94,.009,seam);Z(x,y-h*.43,w*.94,.008,seam);
+  Z(x,labelY,w*.22,Math.min(.12,h*.34),pal.white);
+  for(let j=0;j<8;j++)Z(x-w*.087+j*w*.024,labelY,w*(j%3===0?.012:.008),Math.min(.065,h*.19),pal.dark,.011);
+  X(z,labelY,Math.min(d*.52,.20),Math.min(.11,h*.33),pal.white);
+  for(let j=0;j<6;j++)X(z-d*.18+j*d*.06,labelY,Math.min(.008,d*.022),Math.min(.064,h*.19),pal.dark,.011);
+  Z(x,y,w*.025,h*.84,pal.tape,.008);
+}
+// === STAGE 1B END ===
 let geo=[],sections=[],rackModels=[];
 function rect(a,x,z,w,d,c,y=.027){box(a,x-w/2,y,z,.075,.02,d,c);box(a,x+w/2,y,z,.075,.02,d,c);box(a,x,y,z-d/2,w,.02,.075,c);box(a,x,y,z+d/2,w,.02,.075,c)}
 // Reuse meshes across sections and racks; only nearby geometry is drawn.
@@ -198,15 +219,101 @@ for(const x of [-21,21]){box(wallChunk,x,3.65,0,.14,5.85,8,color(0x747f87));box(
 for(let x=-18;x<=18;x+=4){box(roofChunk,x,6.47,0,4.02,.15,8.03,color(0x717d86));box(roofChunk,x,6.15,0,.18,.18,8,pal.metal);box(roofChunk,x,5.98,0,.55,.07,2.7,pal.white)}
 // Roof trusses and light housings; these are not shadow casters for the simulated interior light.
 for(const z of [-3.8,3.8]){box(roofChunk,0,6.03,z,41,.24,.18,pal.metal);for(let x=-19;x<=19;x+=3.8){box(roofChunk,x,5.79,z,.13,.35,.13,pal.dark)}}
+// === STAGE 1A START ===
+// Task 4: separate emissive LED strips
+let stage1aLED=[];
+for(let x=-18;x<=18;x+=4){
+  box(stage1aLED,x,5.935,0,.44,.018,2.60,pal.white);
+}
+const stage1aLEDM=mesh(stage1aLED);
+stage1aLEDM.noShadow=true;stage1aLEDM.lamp=true;stage1aLEDM.stageLED=true;
+// === STAGE 1A END ===
+// === STAGE 1A START ===
+// Task 7: independent concrete and paint meshes
+// === STAGE 1A-FIX START ===
+// 2: one continuous slab per 8 m instead of 2 m tiles
+let stage1aFloor=[],stage1aPaint=[];
+box(stage1aFloor,0,-.105,0,42.005,.20,8.005,color(0xf5f5f5));
+box(stage1aPaint,0,.004,3.995,42,.008,.012,color(0x9da3a7));
+for(let z=-3;z<=3;z+=2)
+  for(const x of [-18.1,-10.75,-7.62,7.62,10.75,18.1])box(stage1aPaint,x,.014,z,.09,.012,2,pal.yellow);
+// === STAGE 1A-FIX END ===
+box(stage1aPaint,0,.016,-.7,.16,.012,1.7,pal.white);
+tri(stage1aPaint,[-.42,.025,.05],[0,.025,.77],[.42,.025,.05],[0,1,0],pal.white);
+for(let x=-6.6;x<=-3.6;x+=.55)box(stage1aPaint,x,.024,2.7,.28,.012,1.15,pal.white);
+const stage1aFloorM=mesh(stage1aFloor),stage1aPaintM=mesh(stage1aPaint);
+stage1aFloorM.noShadow=stage1aPaintM.noShadow=true;
+stage1aFloorM.look='concrete030';stage1aPaintM.look='paint';
+// === STAGE 1A-FIX START ===
+// 3: diagnostic tag only
+stage1aFloorM.shadowGroup='floor';
+// === STAGE 1A-FIX END ===
+// === STAGE 1A END ===
 const fm=mesh(floorChunk),wm=mesh(wallChunk),rm=mesh(roofChunk);fm.noShadow=wm.noShadow=rm.noShadow=true;fm.look="floor";rm.look="steel";for(let z=-170;z<=174;z+=8)sections.push({z,pose:transform(0,0,z)});
 // End walls and loading doors.
 for(const z of [-174,174]){box(geo,0,.35,z,42,.7,.2,pal.wall);box(geo,0,3.4,z,42,5.4,.16,pal.wall);for(let x=-18;x<=18;x+=6){box(geo,x,2.15,z-Math.sign(z)*.12,3.8,4.3,.12,pal.dark);for(let y=.2;y<4.25;y+=.24)box(geo,x,y,z-Math.sign(z)*.20,3.7,.035,.055,pal.metal)}}
-for(const [x,z] of guards){box(geo,x,.44,z,1.1,.88,1.3,pal.yellow);for(let y=.22;y<.85;y+=.3)box(geo,x,y,z+.657,1.11,.09,.018,pal.dark)}
-let officeGeo=[];box(officeGeo,5.7,.055,-168,5,.1,6,color(0x283946));
-for(const x of [3.2,8.2]){box(officeGeo,x,.60,-168,.12,1.0,6,color(0x8b9ea6));for(const z of [-170.8,-168,-165.2])box(officeGeo,x,1.62,z,.12,2.5,.12,pal.blue);box(officeGeo,x,2.65,-168,.12,.12,6,pal.blue)}
-box(officeGeo,5.7,.58,-171,5,.95,.12,color(0x8b9ea6));box(officeGeo,5.7,2.65,-171,5,.12,.12,pal.blue);for(const x of [4.1,7.4]){box(officeGeo,x,.6,-165,x===4.1?1.8:1.6,1.0,.12,color(0x8b9ea6));box(officeGeo,x,2.65,-165,x===4.1?1.8:1.6,.12,.12,pal.blue)}for(const x of [5,6.6])box(officeGeo,x,1.47,-165,.10,2.7,.10,pal.blue);box(officeGeo,5.8,2.68,-165,1.6,.12,.12,pal.blue);
-box(officeGeo,7.6,.55,-169.6,.7,1.0,1.0,pal.wood);box(officeGeo,7.6,1.06,-169.6,.64,.04,.92,pal.white);box(officeGeo,5.7,1.45,-171,5,.25,.10,pal.blue);box(officeGeo,8.15,1.45,-168,.10,2.9,6,pal.blue);box(officeGeo,5.7,.78,-168,2.4,.12,1.2,pal.wood);for(const x of [4.7,6.7])box(officeGeo,x,.39,-168,.12,.78,1.1,pal.dark);for(let i=0;i<4;i++){const x=4.8+i*.60;box(officeGeo,x,1.17,-168.35,.55,.52,.10,pal.dark);box(officeGeo,x,1.17,-168.285,.47,.42,.016,color(0x1d5975));for(let k=0;k<3;k++)box(officeGeo,x,1.04+k*.12,-168.27,.38,.018,.012,color(0x54c6d4));box(officeGeo,x,.91,-168.35,.10,.24,.08,pal.metal)}box(officeGeo,5.7,.46,-166.9,.5,.15,.5,pal.dark);box(officeGeo,5.7,.78,-166.65,.5,.57,.10,pal.dark);cylinder(officeGeo,5.7,.24,-166.9,.065,.45,pal.metal,'y');for(let i=0;i<4;i++){box(officeGeo,4.8+i*.6,.855,-167.82,.40,.028,.18,pal.dark);for(let k=0;k<3;k++)box(officeGeo,4.8+i*.6,.872,-167.89+k*.055,.34,.012,.027,pal.metal)}
-const officeMesh=mesh(officeGeo);let glassGeo=[];for(const x of [3.2,8.2])box(glassGeo,x,1.82,-168,.035,1.52,5.78,color(0x83c1d7));box(glassGeo,5.7,1.82,-171,4.9,1.52,.035,color(0x83c1d7));const officeGlass=mesh(glassGeo);officeGlass.transparent=.16;officeGlass.noShadow=true;
+// === STAGE 1B START ===
+// Task 3: yellow guard bands and real north-end loading shutter (same positions)
+for(const [x,z] of guards){
+  box(geo,x,.25,z,1.10,.50,1.30,color(0xf4b900));
+  box(geo,x,.68,z,1.10,.36,1.30,color(0xffce28));
+  for(const sign of [-1,1]){
+    for(const y of [.23,.59])box(geo,x,y,z+sign*.650,1.09,.09,.008,color(0x252e34));
+    for(const y of [.23,.59])box(geo,x+sign*.550,y,z,.008,.09,1.29,color(0x252e34));
+  }
+}
+const dockZ=-173.70;
+for(const x of [-1.96,1.96])box(geo,x,2.18,dockZ,.18,4.36,.08,color(0x6d7e88));
+box(geo,0,4.35,dockZ,4.06,.25,.08,color(0xe3e8e9));
+for(let y=.14;y<4.25;y+=.22)box(geo,0,y,dockZ+.012,3.76,.17,.025,color(0xb2bdc4));
+for(const x of [-1.99,1.99])box(geo,x,.46,dockZ+.055,.19,.92,.10,color(0xffc52e));
+// === STAGE 1B END ===
+// === STAGE 1B START ===
+// Task 4a: white office frame, same exact location and entrance
+const officeFrame=color(0xe3e9eb),officeLower=color(0xaab5ba);
+let officeGeo=[],screenGeo=[],glassGeo=[];
+box(officeGeo,5.7,.055,-168,5,.1,6,color(0x283946));
+for(const x of [3.2,8.2]){
+  box(officeGeo,x,.60,-168,.12,1.0,6,officeLower);
+  for(const z of [-170.8,-168,-165.2])box(officeGeo,x,1.62,z,.12,2.5,.12,officeFrame);
+  for(const y of [1.08,2.65])box(officeGeo,x,y,-168,.12,.10,6,officeFrame);
+}
+box(officeGeo,5.7,.58,-171,5,.95,.12,officeLower);
+for(const y of [1.08,2.65])box(officeGeo,5.7,y,-171,5,.10,.12,officeFrame);
+for(const x of [4.1,7.4]){
+  const w=x===4.1?1.8:1.6;
+  box(officeGeo,x,.6,-165,w,1.0,.12,officeLower);
+  for(const y of [1.08,2.65])box(officeGeo,x,y,-165,w,.10,.12,officeFrame);
+}
+for(const x of [5,6.6])box(officeGeo,x,1.47,-165,.10,2.7,.10,officeFrame);
+box(officeGeo,5.8,2.68,-165,1.6,.12,.12,officeFrame);
+box(officeGeo,7.6,.55,-169.6,.7,1.0,1.0,pal.wood);
+box(officeGeo,7.6,1.06,-169.6,.64,.04,.92,pal.white);
+box(officeGeo,5.7,.78,-168,2.4,.12,1.2,pal.wood);
+for(const x of [4.7,6.7])box(officeGeo,x,.39,-168,.12,.78,1.1,pal.dark);
+// === STAGE 1B END ===
+// === STAGE 1B START ===
+// Task 4b: separate self-lit screens and semi-transparent glazing
+for(let i=0;i<4;i++){
+  const x=4.8+i*.60;
+  box(officeGeo,x,1.17,-168.35,.55,.52,.10,pal.dark);
+  box(screenGeo,x,1.17,-168.285,.47,.42,.016,color(0x183b54));
+  for(let k=0;k<3;k++)box(screenGeo,x,1.04+k*.12,-168.27,.38,.018,.012,color(k===2?0x6cf0c7:0x5aa8d8));
+  box(officeGeo,x,.91,-168.35,.10,.24,.08,pal.metal);
+  box(officeGeo,x,.855,-167.82,.40,.028,.18,pal.dark);
+  for(let k=0;k<3;k++)box(officeGeo,x,.872,-167.89+k*.055,.34,.012,.027,pal.metal);
+}
+box(officeGeo,5.7,.46,-166.9,.5,.15,.5,pal.dark);
+box(officeGeo,5.7,.78,-166.65,.5,.57,.10,pal.dark);
+cylinder(officeGeo,5.7,.24,-166.9,.065,.45,pal.metal,'y');
+const officeMesh=mesh(officeGeo),officeScreens=mesh(screenGeo);
+officeScreens.stage1bScreen=true;officeScreens.noShadow=true;
+const glassColor=color(0xd8e9ed);
+for(const x of [3.2,8.2])box(glassGeo,x,1.82,-168,.035,1.45,5.78,glassColor);
+box(glassGeo,5.7,1.82,-171,4.9,1.45,.035,glassColor);
+for(const x of [4.1,7.4])box(glassGeo,x,1.82,-165,x===4.1?1.72:1.52,1.45,.035,glassColor);
+const officeGlass=mesh(glassGeo);officeGlass.transparent=.23;officeGlass.noShadow=true;officeGlass.stage1bGlass=true;
+// === STAGE 1B END ===
 let supervisorBody=[],supervisorHead=[],officeLight=[];const shirt=color(0x435e7a),pants=color(0x2d3645);
 ell(supervisorBody,0,.93,0,.215,.27,.155,shirt,10,16);box(supervisorBody,0,.63,.03,.34,.18,.25,pants);for(const x of [-.105,.105]){box(supervisorBody,x,.51,.22,.16,.15,.47,pants);box(supervisorBody,x,.26,.40,.15,.43,.16,pants);box(supervisorBody,x,.07,.45,.18,.13,.25,pal.dark);ell(supervisorBody,x*2.3,1.02,.07,.078,.09,.20,shirt);ell(supervisorBody,x*2.3,.91,.31,.070,.070,.14,shirt);ell(supervisorBody,x*2.3,.90,.43,.06,.05,.07,pal.skin)}
 box(supervisorBody,0,1.06,.148,.045,.18,.022,pal.white);ell(supervisorBody,0,1.19,0,.074,.085,.075,pal.skin);
@@ -214,18 +321,76 @@ ell(supervisorHead,0,.145,0,.122,.155,.126,pal.skin,12,24);ell(supervisorHead,0,
 const supervisorBodyMesh=mesh(supervisorBody),supervisorHeadMesh=mesh(supervisorHead),officeLightMesh=mesh(officeLight);
 function drawSupervisor(){if(sim.role==='monitor')return;const pose=transform(5.7,0,-166.9,Math.PI),head=mul(pose,transform(0,1.18,0,(sim.supervisor.camera-1.5)*.20));draw(supervisorBodyMesh,pose);draw(supervisorHeadMesh,head);draw(officeLightMesh,transform(4.8+sim.supervisor.camera*.6,1.41,-168.24))}
 
+// === STAGE 1B START ===
+// Task 3: B left / B-12 L2 right, decorative signs on existing rack faces
+let stage1bSigns=[],stage1bSignsUV=[];
+function addStage1BSign(x,y,z,w,h,u0,u1){
+  box(geo,x,y,z+.035,w+.05,h+.05,.06,color(0x344657));
+  const p=[x+w/2,y-h/2,z],q=[x+w/2,y+h/2,z],r=[x-w/2,y+h/2,z],s=[x-w/2,y-h/2,z];
+  quad(stage1bSigns,p,q,r,s,[0,0,-1],pal.white);
+  stage1bSignsUV.push(u0,0,u0,1,u1,1,u0,0,u1,1,u1,0);
+}
+addStage1BSign(9.15,4.45,-162.48,.88,.88,0,.25);
+addStage1BSign(-9.15,4.45,-158.77,2.04,.68,.25,1);
+const stage1bSignsMesh=mesh(stage1bSigns);
+stage1bSignsMesh.stage1bSignUV=new Float32Array(stage1bSignsUV);
+stage1bSignsMesh.noShadow=true;
+// === STAGE 1B END ===
 const warehouse=mesh(geo);warehouse.noShadow=true;
-function storageTemplate(){let g=[],far=[];for(const xx of [-1.14,1.14])for(const zz of [-1.27,1.27]){box(g,xx,2.2,zz,.11,4.4,.11,pal.blue);box(g,xx,.19,zz,.23,.38,.22,pal.yellow);box(far,xx,2.2,zz,.11,4.4,.11,pal.blue)}
-for(const z of [-1.27,1.27])for(let y=.5;y<4;y+=1.43){brace(g,[-1.10,y,z],[1.10,y+1.15,z],.045,.055,pal.blue);brace(g,[1.10,y,z],[-1.10,y+1.15,z],.035,.05,pal.blue)}
-for(const x of [-1.14,1.14])for(const z of [-1.27,1.27])for(let y=.65;y<4.3;y+=.25)box(g,x+Math.sign(x)*.059,y,z,.012,.032,.040,pal.dark);
-for(let level=0;level<3;level++){let y=.2+level*1.43;for(const xx of [-1.12,1.12]){box(g,xx,y,0,.13,.14,2.55,pal.orange);box(far,xx,y,0,.13,.14,2.55,pal.orange)}box(g,0,y+.08,0,2.13,.065,2.50,pal.metal);for(const x of [-1.195,1.195])for(const z of [-.85,0,.85])box(g,x,y,z,.012,.065,.19,pal.white);for(let i=0;i<3;i++){let h=.59+rnd()*.37;carton(g,0,y+.11+h/2,-.77+i*.77,1.92,h,.70,Math.floor(rnd()*3));if(h<.72&&rnd()<.4)carton(g,0,y+.12+h+.24,-.87+i*.87,1.8,.45,.65,2)}box(far,0,y+.52,0,1.92,.78,2.30,pal.card[level%3])}return {m:mesh(g),far:mesh(far)}}
+// === STAGE 1B START ===
+// Task 1: same three reusable near/far rack templates, colored beams and zinc joints
+const rackBlue=color(0x1a5e96),rackOrange=color(0xf58827),rackZinc=color(0x9eabb3);
+function storageTemplate(){
+  let g=[],far=[];
+  for(const xx of [-1.14,1.14])for(const zz of [-1.27,1.27]){
+    box(g,xx,2.2,zz,.11,4.4,.11,rackBlue);box(g,xx,.19,zz,.23,.38,.22,pal.yellow);
+    box(far,xx,2.2,zz,.11,4.4,.11,rackBlue);
+  }
+  for(const z of [-1.27,1.27])for(let y=.5;y<4;y+=1.43){
+    brace(g,[-1.10,y,z],[1.10,y+1.15,z],.045,.055,rackBlue);brace(g,[1.10,y,z],[-1.10,y+1.15,z],.035,.05,rackBlue);
+  }
+  for(const x of [-1.14,1.14])for(const z of [-1.27,1.27])for(let y=.65;y<4.3;y+=.25){
+    const xx=x+Math.sign(x)*.059;
+    quad(g,[xx,y-.016,z-.020],[xx,y+.016,z-.020],[xx,y+.016,z+.020],[xx,y-.016,z+.020],[Math.sign(x),0,0],pal.dark);
+  }
+  for(let level=0;level<3;level++){
+    let y=.2+level*1.43;
+    for(const xx of [-1.12,1.12]){
+      box(g,xx,y,0,.13,.14,2.55,rackOrange);box(far,xx,y,0,.13,.14,2.55,rackOrange);
+      for(const z of [-1.20,1.20])box(g,xx+Math.sign(xx)*.064,y,z,.012,.18,.16,rackZinc);
+    }
+    box(g,0,y+.08,0,2.13,.065,2.50,rackZinc);
+    for(const x of [-1.195,1.195])for(const z of [-.85,0,.85])box(g,x,y,z,.012,.065,.19,pal.white);
+    for(let i=0;i<3;i++){let h=.59+rnd()*.37;carton(g,0,y+.11+h/2,-.77+i*.77,1.92,h,.70,Math.floor(rnd()*3));if(h<.72&&rnd()<.4)carton(g,0,y+.12+h+.24,-.87+i*.87,1.8,.45,.65,2)}
+    box(far,0,y+.52,0,1.92,.78,2.30,pal.card[level%3]);
+  }
+  return {m:mesh(g),far:mesh(far)};
+}
+// === STAGE 1B END ===
 const templates=[storageTemplate(),storageTemplate(),storageTemplate()];
+// === STAGE 1A-FIX START ===
+// 3: diagnostic tags only, no rack geometry change
+for(const t of templates){t.m.shadowGroup='rack';t.far.shadowGroup='rack';}
+// === STAGE 1A-FIX END ===
 for(const [i,r] of storageRacks.entries()){rackModels.push({...r,...templates[i%3],pose:transform(r.x,0,r.z)})}
-let rg=[];for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){box(rg,x,2.45,z,.11,4.90,.11,pal.blue);box(rg,x,.18,z,.23,.36,.23,pal.yellow)}for(const h of shelfHeights){box(rg,0,h-.05,0,2.15,.10,2.50,pal.metal);for(const x of [-1.13,1.13])box(rg,x,h-.09,0,.12,.16,2.52,pal.orange)}for(const x of [-1.1,1.1])box(rg,x,4.8,0,.12,.13,2.55,pal.blue);
-const receivingMesh=mesh(rg);receivingMesh.look="steel";const receivingModels=receivingRacks.map(r=>({...r,pose:transform(r.x,0,r.z)}));
+// === STAGE 1B START ===
+// Task 1: use matching paint on receiving racks without changing geometry
+let rg=[];for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){box(rg,x,2.45,z,.11,4.90,.11,rackBlue);box(rg,x,.18,z,.23,.36,.23,pal.yellow)}for(const h of shelfHeights){box(rg,0,h-.05,0,2.15,.10,2.50,rackZinc);for(const x of [-1.13,1.13])box(rg,x,h-.09,0,.12,.16,2.52,rackOrange)}for(const x of [-1.1,1.1])box(rg,x,4.8,0,.12,.13,2.55,rackBlue);
+// === STAGE 1B END ===
+const receivingMesh=mesh(rg);receivingMesh.look="steel";
+// === STAGE 1A-FIX START ===
+// 3: receiving rack shadow diagnostic
+receivingMesh.shadowGroup='rack';
+// === STAGE 1A-FIX END ===
+const receivingModels=receivingRacks.map(r=>({...r,pose:transform(r.x,0,r.z)}));
 let body=[];box(body,0,.39,-.17,1.18,.31,2.03,pal.dark);box(body,0,.68,-.65,1.08,.65,1.00,pal.yellow);ell(body,0,.78,-.82,.58,.35,.33,pal.yellow,10,24);box(body,0,.55,.51,1.12,.46,.67,pal.yellow);box(body,0,.43,-1.16,1.13,.22,.12,pal.rubber);
 let wheelSets=[];for(const [z,r] of [[-.67,.30],[.57,.38]])for(const x of [-.62,.62]){const g=[];cylinder(g,0,0,0,r,.25,pal.rubber,'x',28);cylinder(g,Math.sign(x)*.13,0,0,r*.62,.028,pal.metal,'x',24);cylinder(g,Math.sign(x)*.151,0,0,r*.22,.03,pal.dark,'x',18);for(let j=0;j<18;j++){const t=j*Math.PI/9,base=[];box(base,0,r-.008,0,.225,.028,.071,pal.dark);for(let i=0;i<base.length;i+=9){let c=Math.cos(t),ss=Math.sin(t);g.push(base[i],c*base[i+1]-ss*base[i+2],ss*base[i+1]+c*base[i+2],base[i+3],c*base[i+4]-ss*base[i+5],ss*base[i+4]+c*base[i+5],...base.slice(i+6,i+9))}if(j%3===0)cylinder(g,Math.sign(x)*.17,Math.cos(t)*r*.42,Math.sin(t)*r*.42,.018,.014,pal.dark,'x',8)}wheelSets.push({x,y:r,z,m:mesh(g)})}
-let playerWheelPhase=0;function drawVehicleWheels(root,phase){for(const w of wheelSets)draw(w.m,mul(root,pitchTransform(w.x,w.y,w.z,phase/w.y)))}
+let playerWheelPhase=0;function drawVehicleWheels(root,phase){
+ const p=threeEngine?.realForkMeta;
+ if(p&&quality>=1){for(const key of ['rearL','rearR','frontL','frontR']){const [x,y,z]=p[key].pivot;draw(realWheelMarkers[key],mul(root,pitchTransform(x,y,z,phase/Math.max(.25,y))))}return}
+ for(const w of wheelSets)draw(w.m,mul(root,pitchTransform(w.x,w.y,w.z,phase/w.y)))}
+const realWheelMarkers=Object.fromEntries(['rearL','rearR','frontL','frontR'].map((k,i)=>[k,{...wheelSets[i].m,realWheel:k}]));
+
 for(const x of [-.582,.582]){box(body,x,.70,-.66,.035,.42,.78,pal.yellow);for(let k=0;k<7;k++)box(body,x+Math.sign(x)*.02,.78,-.98+k*.10,.025,.15,.045,pal.dark);box(body,x,.42,.05,.16,.08,.34,pal.metal);for(let k=0;k<5;k++)box(body,x,.47,-.10+k*.06,.17,.018,.032,pal.dark)}
 box(body,0,.78,-1.19,.62,.29,.025,pal.dark);for(let k=0;k<6;k++)box(body,0,.67+k*.043,-1.21,.58,.018,.025,pal.metal);box(body,0,.97,-1.22,.35,.09,.025,pal.white);
 for(const x of [-.39,.39]){cylinder(body,x,1.14,.94,.056,1.42,pal.metal,'y',16);cylinder(body,x,1.84,.94,.033,.79,pal.dark,'y',14)}
@@ -255,24 +420,76 @@ for(const x of [-.046,.046]){ell(person,x,1.783,.108,.025,.015,.012,pal.white,7,
 for(const x of [-.112,.112])ell(person,x,1.76,0,.026,.041,.03,pal.skin,8,12);for(const x of [-.046,.046])box(person,x,1.805,.112,.047,.010,.012,hair);const personMesh=mesh(person),personBodyMesh=mesh(person.slice(0,personBodyEnd));let leg=[],arm=[];ell(leg,0,-.02,0,.10,.105,.11,pal.uniform);box(leg,0,-.24,0,.18,.48,.19,pal.uniform);ell(leg,0,-.46,0,.095,.11,.105,pal.uniform);box(leg,0,-.66,0,.15,.40,.16,pal.uniform);box(leg,0,-.88,.06,.19,.15,.29,pal.dark);ell(arm,0,-.03,0,.085,.10,.085,pal.uniform);box(arm,0,-.18,0,.13,.31,.14,pal.uniform);ell(arm,0,-.32,0,.067,.08,.071,pal.uniform);box(arm,0,-.43,0,.12,.25,.13,pal.uniform);ell(arm,0,-.57,0,.069,.086,.069,pal.skin);let legMesh=mesh(leg),armMesh=mesh(arm);
 function tintMesh(data,variant){if(!variant)return mesh(data);let a=data.slice(),skin=[pal.skin,color(0x9e6549),color(0xd9a67c),color(0x75452f)][variant],vest=[pal.vest,color(0xff9e36),color(0xa9d957),color(0xf8cf42)][variant],uniform=[pal.uniform,color(0x325c6b),color(0x506579),color(0x4e545c)][variant];for(let i=0;i<a.length;i+=9){const c=[a[i+6],a[i+7],a[i+8]];for(const [from,to] of [[pal.skin,skin],[pal.vest,vest],[pal.uniform,uniform]])if(c.every((v,k)=>Math.abs(v-from[k])<.002)){a[i+6]=to[0];a[i+7]=to[1];a[i+8]=to[2];break}}return mesh(a)}
 let farPerson=[];box(farPerson,0,1.28,0,.36,.55,.23,pal.vest);box(farPerson,0,.99,0,.32,.19,.22,pal.uniform);box(farPerson,0,1.74,0,.20,.23,.20,pal.skin);box(farPerson,0,1.88,0,.29,.09,.28,pal.yellow);for(const x of [-.105,.105]){box(farPerson,x,.48,0,.14,.86,.17,pal.uniform);box(farPerson,x,.08,.04,.17,.13,.23,pal.dark)}for(const x of [-.24,.24])box(farPerson,x,1.25,0,.12,.45,.13,pal.uniform);box(farPerson,0,1.23,.123,.34,.04,.012,hiVis);const farPersonVariants=[0,1,2,3].map(v=>tintMesh(farPerson,v));
+const realWorkerMarkers=Array.from({length:12},(_,i)=>({...personMesh,realWorkerPose:i}));
+const realCarryMarkers=Array.from({length:8},(_,i)=>({...personMesh,realCarryPose:i}));function carryPose(phase,blend){return blend>.08?((Math.floor((phase||0)*8/(Math.PI*2))%8)+8)%8:0}
+const realMonitorMarkers=realWorkerMarkers.map(m=>({...m,realMonitor:true}));
+function supervisorUniform(data){let a=data.slice();for(let i=6;i<a.length;i+=9){const c=a.slice(i,i+3);for(const [from,to] of [[pal.vest,color(0x284e8c)],[pal.uniform,color(0x263447)],[pal.yellow,color(0xf2f5f7)]])if(c.every((v,k)=>Math.abs(v-from[k])<.002)){a.splice(i,3,...to);break}}return mesh(a)}
+const monitorPersonMesh=supervisorUniform(person),monitorBodyMesh=supervisorUniform(person.slice(0,personBodyEnd)),monitorLegMesh=supervisorUniform(leg),monitorArmMesh=supervisorUniform(arm);
+function realWalkPose(phase,blend){return blend>.08?((Math.floor((phase||0)*12/(Math.PI*2))%12)+12)%12:0;}
 const npcPersonVariants=[personMesh,...[1,2,3].map(v=>tintMesh(person,v))],npcLegVariants=[legMesh,...[1,2,3].map(v=>tintMesh(leg,v))],npcArmVariants=[armMesh,...[1,2,3].map(v=>tintMesh(arm,v))];personBodyMesh.workerParts=['workerBody'];for(let v=0;v<4;v++){npcPersonVariants[v].workerParts=['workerBody','workerHead'];npcPersonVariants[v].workerVariant=v;npcLegVariants[v].workerParts=['workerLeg'];npcLegVariants[v].workerVariant=v;npcArmVariants[v].workerParts=['workerArm'];npcArmVariants[v].workerVariant=v;}
 function pitchTransform(x,y,z,a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,x,y,z,1])}
 let npcParcelGeo=[],workerBoxGeo=[];carton(npcParcelGeo,0,1.10,.38,.43,.32,.32,1);carton(workerBoxGeo,0,.22,0,.43,.42,.41,0);const npcParcel=mesh(npcParcelGeo),workerBoxMesh=mesh(workerBoxGeo);
 let farTruckGeo=[],farCargoGeo=[];box(farTruckGeo,0,.45,-.2,1.13,.52,2.0,pal.yellow);box(farTruckGeo,0,.94,-.65,1.16,.45,.85,pal.yellow);for(const x of [-.47,.47]){for(const z of [-.72,.58])cylinder(farTruckGeo,x,.36,z,.32,.22,pal.dark,'x',10);for(const z of [-.75,.34])box(farTruckGeo,x,1.60,z,.075,1.75,.075,pal.dark);box(farTruckGeo,x,1.44,1.0,.12,2.5,.12,pal.dark)}box(farTruckGeo,0,2.46,-.22,1.12,.12,1.4,pal.yellow);box(farTruckGeo,0,1.43,-.18,.35,.45,.30,pal.vest);ell(farTruckGeo,0,1.86,-.17,.12,.15,.12,pal.skin,6,8);ell(farTruckGeo,0,1.98,-.17,.15,.07,.14,pal.yellow,6,8);box(farCargoGeo,0,.10,0,1.2,.15,1.15,pal.wood);box(farCargoGeo,0,.62,0,1.1,.9,1.0,pal.card[0]);const farTruckMesh=mesh(farTruckGeo),farCargoMesh=mesh(farCargoGeo);
 function drawNPC(a){let root=transform(a.x,0,a.z,a.a),swing=Math.sin(a.walkPhase||0)*.42*(a.walkBlend||0);
- if(a.kind==='truck'){const height=a.lift??.38,far=camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail:10);draw(far?farTruckMesh:truck,root);if(!far)drawVehicleWheels(root,a.phase*a.speed);if(height>1.35)draw(mastExtend,transform(a.x,height-1.35,a.z,a.a));draw(forks,transform(a.x,height,a.z,a.a));if(a.loaded)draw(far?farCargoMesh:pallet,mul(root,transform(0,Math.max(0,height-.16),1.64)));return}
- root=mul(root,new Float32Array([1,0,0,0,0,a.scale,0,0,0,0,1,0,0,0,0,1]));const v=a.variant||0;if(camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail*.6:9)){draw(farPersonVariants[v],root);return}draw(npcPersonVariants[v],root);const holding=a.loaded;if(holding)draw(npcParcel,root);for(const sign of [-1,1]){draw(npcLegVariants[v],mul(root,pitchTransform(sign*.105,.96,0,sign*swing)));draw(npcArmVariants[v],mul(root,pitchTransform(sign*.24,1.49,0,holding?-.88:-sign*swing*.8)))}}
-function drawWalker(firstPerson=false){const a=animationPose(),sc=a?a.scale:1,root=mul(transform(a?a.x:sim.walkX,a?a.y:0,a?a.z:sim.walkZ,boardingAnim?sim.angle:sim.walkAngle),new Float32Array([1,0,0,0,0,sc,0,0,0,0,1,0,0,0,0,1])),swing=a?a.swing:sim.walkSpeed>.05?Math.sin(sim.walkPhase)*.42:0;draw(firstPerson?personBodyMesh:personMesh,root);const held=sim.role==='worker'?sim.heldCrates.length:0;for(let i=0;i<held;i++)draw(workerBoxMesh,mul(root,transform(0,.70+i*.43,.43)));for(const sign of [-1,1]){draw(legMesh,mul(root,pitchTransform(sign*.105,.96,0,sign*swing)));draw(armMesh,mul(root,pitchTransform(sign*.24,1.49,0,held?-.88:-sign*swing*.8)))}}
+ if(a.kind==='truck'){const h=a===sim.helper?.truck?sim.helper:null,height=h?h.height:a.lift??.38,far=camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail:10);draw(far?farTruckMesh:truck,root);if(!far)drawVehicleWheels(root,a.phase*a.speed);if(height>1.35)draw(mastExtend,transform(a.x,height-1.35,a.z,a.a));draw(far?oldForks:forks,transform(a.x,height,a.z,a.a));if(h?h.held:a.loaded){const pose=mul(root,transform(0,Math.max(0,height-.16),1.64));if(far)draw(farCargoMesh,pose);else drawStage1CPallet(pose);}return}
+ root=mul(root,new Float32Array([1,0,0,0,0,a.scale,0,0,0,0,1,0,0,0,0,1]));const v=a.variant||0;if(camPos&&Math.hypot(a.x-camPos[0],a.z-camPos[2])>(gl?qualityConfig[quality].detail*1.35:9)){draw(farPersonVariants[v],root);return}const holding=a.loaded;if(threeEngine?.realWorkerReady&&quality>=1&&(!holding||threeEngine.realCarryReady)){draw(holding?realCarryMarkers[carryPose(a.walkPhase,a.walkBlend)]:realWorkerMarkers[realWalkPose(a.walkPhase,a.walkBlend)],root);if(holding)draw(npcParcel,root);return}draw(npcPersonVariants[v],root);if(holding)draw(npcParcel,root);for(const sign of [-1,1]){draw(npcLegVariants[v],mul(root,pitchTransform(sign*.105,.96,0,sign*swing)));draw(npcArmVariants[v],mul(root,pitchTransform(sign*.24,1.49,0,holding?-.88:-sign*swing*.8)))}}
+function drawWalker(firstPerson=false){const a=animationPose(),sc=a?a.scale:1,root=mul(transform(a?a.x:sim.walkX,a?a.y:0,a?a.z:sim.walkZ,boardingAnim?sim.angle:sim.walkAngle),new Float32Array([1,0,0,0,0,sc,0,0,0,0,1,0,0,0,0,1])),swing=a?a.swing:sim.walkSpeed>.05?Math.sin(sim.walkPhase)*.42:0;const held=sim.role==='worker'?sim.heldCrates.length:0;if(!firstPerson&&!a&&threeEngine?.realWorkerReady&&quality>=1&&(!held||threeEngine.realCarryReady)){draw(held?realCarryMarkers[carryPose(sim.walkPhase,sim.walkSpeed)]:(sim.role==='monitor'&&threeEngine.realMonitorReady?realMonitorMarkers:realWorkerMarkers)[realWalkPose(sim.walkPhase,sim.walkSpeed)],root);for(let i=0;i<held;i++)draw(workerBoxMesh,mul(root,transform(0,.70+i*.43,.43)));return}draw(sim.role==='monitor'?(firstPerson?monitorBodyMesh:monitorPersonMesh):(firstPerson?personBodyMesh:personMesh),root);for(let i=0;i<held;i++)draw(workerBoxMesh,mul(root,transform(0,.70+i*.43,.43)));for(const sign of [-1,1]){draw(sim.role==='monitor'?monitorLegMesh:legMesh,mul(root,pitchTransform(sign*.105,.96,0,sign*swing)));draw(sim.role==='monitor'?monitorArmMesh:armMesh,mul(root,pitchTransform(sign*.24,1.49,0,held?-.88:-sign*swing*.8)))}}
 let cab=[];
 box(cab,0,1.02,.42,1.08,.22,.36,pal.dark);box(cab,0,1.14,.36,.32,.03,.15,pal.metal);box(cab,0,1.159,.35,.24,.011,.105,pal.blue);
 cylinder(cab,0,1.18,.18,.032,.37,pal.metal,'y');
 for(const x of [-.44,.44]){box(cab,x,1.42,1.03,.066,2.46,.115,pal.dark);box(cab,x,1.47,1.10,.034,2.42,.045,pal.metal)}
 box(cab,0,2.68,1.04,.96,.075,.12,pal.dark);
 for(const x of [-.53,.53]){box(cab,x,1.18,.40,.11,.024,.18,pal.yellow);box(cab,x,1.23,.42,.045,.10,.047,pal.dark)}
-let interior=mesh(cab);let wheelGeo=[];torus(wheelGeo,0,0,0,.175,.018,pal.rubber);cylinder(wheelGeo,0,0,0,.055,.035,pal.dark,'y');box(wheelGeo,0,0,0,.30,.025,.033,pal.dark);box(wheelGeo,0,0,.08,.035,.025,.16,pal.dark);box(wheelGeo,0,.012,-.172,.028,.018,.03,pal.yellow);let wheelModel=mesh(wheelGeo);
+// === STAGE 1C START ===
+// 12: cab instrument panel and hydraulic controls
+const cabBlack=color(0x18232b),cabScreen=color(0x263c43);
+box(cab,0,1.18,.35,.29,.023,.13,cabBlack);
+box(cab,0,1.194,.35,.23,.005,.087,cabScreen);
+for(const x of [-.07,0,.07])box(cab,x,1.198,.35,.038,.003,.037,pal.green);
+for(const x of [.31,.37,.43]){
+  cylinder(cab,x,1.29,.38,.012,.12,pal.metal,'y',10);
+  ell(cab,x,1.36,.38,.026,.036,.026,pal.rubber,5,10);
+}
+let interior=mesh(cab);
+// === STAGE 1C END ===
+let wheelGeo=[];torus(wheelGeo,0,0,0,.175,.018,pal.rubber);cylinder(wheelGeo,0,0,0,.055,.035,pal.dark,'y');box(wheelGeo,0,0,0,.30,.025,.033,pal.dark);box(wheelGeo,0,0,.08,.035,.025,.16,pal.dark);box(wheelGeo,0,.012,-.172,.028,.018,.03,pal.yellow);let wheelModel=mesh(wheelGeo);
 
-let f=[];box(f,0,.5,1.10,.86,.17,.13,pal.metal);for(const x of [-.30,.30]){box(f,x,.3,1.17,.10,.55,.12,pal.metal);box(f,x,.075,1.70,.105,.082,1.12,pal.metal)}let forks=mesh(f);let ext=[];for(const x of [-.31,.31])box(ext,x,1.45,1.06,.055,2.45,.06,pal.metal);let mastExtend=mesh(ext);
-let p=[];for(const x of [-.51,0,.51])box(p,x,.08,0,.1,.16,1.15,pal.wood);for(let z=-.46;z<=.46;z+=.23)box(p,0,.19,z,1.20,.055,.19,pal.wood);for(const x of [-.30,.30]){carton(p,x,.53,0,.57,.62,1.05,0);carton(p,x,1.05,0,.55,.42,1.01,1)}let pallet=mesh(p);let dent=[];box(dent,0,1.25,.533,.62,.09,.017,pal.orange);box(dent,.605,.58,0,.017,.30,.15,color(0x87633f));let damaged=mesh(dent);
+// === STAGE 1C START ===
+// 12: steel forks and retained moving mast bounds
+let f=[];box(f,0,.5,1.10,.86,.17,.13,pal.metal);
+for(const x of [-.30,.30]){
+  box(f,x,.3,1.17,.10,.55,.12,pal.metal);
+  box(f,x,.075,1.70,.105,.082,1.12,pal.metal);
+  box(f,x,.51,1.176,.11,.045,.024,pal.dark);
+  for(const y of [.18,.38])cylinder(f,x,y,1.22,.021,.025,pal.dark,'x',10);
+}
+let forks=mesh(f);forks.look='steel';forks.shadowGroup='forklift';const oldForks={...forks};forks.realFork=true;
+let ext=[];for(const x of [-.31,.31])box(ext,x,1.45,1.06,.055,2.45,.06,pal.metal);
+let mastExtend=mesh(ext);mastExtend.look='steel';mastExtend.shadowGroup='forklift';
+// === STAGE 1C END ===
+let p=[];for(const x of [-.51,0,.51])box(p,x,.08,0,.1,.16,1.15,pal.wood);for(let z=-.46;z<=.46;z+=.23)box(p,0,.19,z,1.20,.055,.19,pal.wood);for(const x of [-.30,.30]){carton(p,x,.53,0,.57,.62,1.05,0);carton(p,x,1.05,0,.55,.42,1.01,1)}let pallet=mesh(p);pallet.look='card';
+// === STAGE 1C START ===
+// 13: translucent stretch-film shell and highlight strips, no collision geometry
+let filmGeo=[];const filmTint=color(0xdce8e9);
+box(filmGeo,0,.742,0,1.184,1.054,1.066,filmTint);
+const palletFilm=mesh(filmGeo);palletFilm.transparent=.115;
+palletFilm.stage1cFilm=true;palletFilm.noShadow=true;
+let bands=[];
+for(const y of [.28,.44,.65,.85,1.06,1.23]){
+  for(const x of [-.594,.594])box(bands,x,y,0,.002,.009,1.066,color(0xe4edf0));
+  for(const z of [-.535,.535])box(bands,0,y,z,1.185,.009,.002,color(0xe4edf0));
+}
+const palletBands=mesh(bands);palletBands.transparent=.085;
+palletBands.stage1cFilm=true;palletBands.noShadow=true;
+// Quality gate and proximity gate keep the extra batches out of distant scenery.
+function drawStage1CPallet(pose){
+  draw(pallet,pose);
+  if(gl&&(threeEngine||advanced)&&quality>=1&&camPos&&Math.hypot(pose[12]-camPos[0],pose[14]-camPos[2])<24){
+    draw(palletFilm,pose);draw(palletBands,pose);
+  }
+}
+// === STAGE 1C END ===
+let dent=[];box(dent,0,1.25,.533,.62,.09,.017,pal.orange);box(dent,.605,.58,0,.017,.30,.15,color(0x87633f));let damaged=mesh(dent);
 let goalA=[],goalB=[];rect(goalA,0,0,2.45,2.4,pal.yellow,.04);rect(goalB,0,0,1.42,1.52,pal.green,.035);let markA=mesh(goalA),markB=mesh(goalB);let shelfFrame=[];for(const z of [-.83,.83])box(shelfFrame,0,.72,z,.028,1.42,.055,pal.green);box(shelfFrame,0,1.43,0,.028,.055,1.68,pal.green);let shelfMark=mesh(shelfFrame);let beaconA=[],beaconB=[];box(beaconA,0,.07,0,1.75,.10,1.72,color(0x68572d));box(beaconB,0,.07,0,1.75,.10,1.72,color(0x266d50));let ba=mesh(beaconA),bb=mesh(beaconB);
 let arrowA=[],arrowB=[];for(const [ar,col] of [[arrowA,pal.yellow],[arrowB,pal.green]]){tri(ar,[-.35,0,0],[.35,0,0],[0,-.42,0],[0,0,1],col);tri(ar,[.35,0,0],[-.35,0,0],[0,-.42,0],[0,0,-1],col)}let aa=mesh(arrowA),ab=mesh(arrowB);
 let sh=[];box(sh,0,.026,0,1.5,.011,2.3,color(0x323d45));let shadow=mesh(sh);for(const m of [shadow,markA,markB,shelfMark,aa,ab])m.noShadow=true;
@@ -289,11 +506,13 @@ function frame(now){if(!gl&&!soft)return;if(contextLost){last=now;requestAnimati
  if((sim.onFoot||boardingAnim)&&cameraMode!==3)target=[vx,1.1,vz];if(cameraMode===3){target=[vx+Math.sin(va)*7,(sim.onFoot?1.68:2.10)+Math.sin(cabPitch)*7,vz+Math.cos(va)*7]}let desired=sim.onFoot&&cameraMode===4?[vx+vfx*4.5+vrx*.35,Math.max(2.3,3.0+raiseCam),vz+vfz*4.5+vrz*.35]:cameraMode===3?[vx+fx*(sim.onFoot?.20:.07),sim.onFoot?1.68:2.10,vz+fz*(sim.onFoot?.20:.07)]:cameraMode===2?[vx-vfx*1.8,Math.max(12,16+raiseCam),vz-vfz*1.8]:cameraMode===1?[vx+vrx*6-vfx*2,Math.max(2.6,4+raiseCam),vz+vrz*6-vfz*2]:[vx-vfx*(sim.onFoot?4.5:portrait?9:7)+vrx*(sim.onFoot?.9:2.7),Math.max(2.6,(sim.onFoot?3.3:portrait?6.7:4.7)+raiseCam),vz-vfz*(sim.onFoot?4.5:portrait?9:7)+vrz*(sim.onFoot?.9:2.7)];
 
  if(boardingAnim){const side=boardingAnim.side,sx=Math.cos(sim.angle)*side,sz=-Math.sin(sim.angle)*side;desired=[vx+sx*4.5-Math.sin(sim.angle)*1.4,2.7,vz+sz*4.5-Math.cos(sim.angle)*1.4];target=[vx,1.1+(apose?.y||0),vz]}if(sim.role==='monitor'&&sim.monitorSeated){const z=sim.monitorZone<0?-168:zoneCenters[sim.monitorZone];if(sim.monitorZone<0){desired=[5.7,1.60,-166.73];target=[5.7,1.16,-168.35]}else{const side=sim.monitorZone%2?1:-1;desired=[side*13.8,5.4,z-21];target=[side*14.3,1.0,z+9]}const dx=target[0]-desired[0],dy=target[1]-desired[1],dz=target[2]-desired[2],yaw=Math.atan2(dx,dz)+cabYaw,pitch=Math.max(-1.15,Math.min(1.15,Math.atan2(dy,Math.hypot(dx,dz))+cabPitch+.10)),len=Math.hypot(dx,dy,dz);target=[desired[0]+Math.sin(yaw)*Math.cos(pitch)*len,desired[1]+Math.sin(pitch)*len,desired[2]+Math.cos(yaw)*Math.cos(pitch)*len]}
- if(!camPos)camPos=desired;else camPos=camPos.map((c,i)=>c+(desired[i]-c)*Math.min(1,dt*6));const viewProj=mul(projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target));if(!gl){softVP=viewProj;softEye=camPos;softFaces=[]}draw(warehouse);if(Math.abs(camPos[2]+168)<70){draw(officeMesh);if(gl&&(threeEngine||advanced)&&quality>=1)draw(officeGlass);drawSupervisor()}for(const g of sections)if(Math.abs(g.z-camPos[2])<(gl?qualityConfig[quality].view:36)){draw(fm,g.pose);draw(wm,g.pose);if(cameraMode===3||camPos[1]<5.7)draw(rm,g.pose)}for(const g of rackModels){let d=Math.hypot(g.x-camPos[0],g.z-camPos[2]);if(d<(gl?qualityConfig[quality].detail:15))draw(g.m,g.pose);else if(d<(gl?qualityConfig[quality].view:40))draw(g.far,g.pose)}for(const r of receivingModels)if(Math.hypot(r.x-camPos[0],r.z-camPos[2])<(gl?68:42))draw(receivingMesh,r.pose);for(const a of sim.npcs)if(Math.hypot(a.x-camPos[0],a.z-camPos[2])<(gl?45:28))drawNPC(a);if(!threeEngine&&(!advanced||quality<2))draw(shadow,transform(sim.x,0,sim.z,sim.angle));draw(sim.role==='monitor'||sim.onFoot||boardingAnim?emptyTruck:cameraMode===3?interior:truck,transform(sim.x,0,sim.z,sim.angle));if(cameraMode!==3||sim.onFoot||boardingAnim)drawVehicleWheels(transform(sim.x,0,sim.z,sim.angle),playerWheelPhase);if(boardingAnim||sim.onFoot)drawWalker(!boardingAnim&&cameraMode===3);draw(wheelModel,mul(transform(sim.x,0,sim.z,sim.angle),transform(0,cameraMode===3&&!sim.onFoot?1.42:1.58,cameraMode===3&&!sim.onFoot?.18:.16,-wheelVisual*Math.PI/180)));if(sim.height>1.35)draw(mastExtend,transform(sim.x,sim.height-1.35,sim.z,sim.angle));draw(forks,transform(sim.x,sim.height,sim.z,sim.angle));
+ if(!camPos)camPos=desired;else camPos=camPos.map((c,i)=>c+(desired[i]-c)*Math.min(1,dt*6));const viewProj=mul(projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target));if(!gl){softVP=viewProj;softEye=camPos;softFaces=[]}draw(warehouse);if(Math.abs(camPos[2]+160)<55)draw(stage1bSignsMesh);
+if(Math.abs(camPos[2]+168)<70){draw(officeMesh);draw(officeScreens);if(gl&&(threeEngine||advanced)&&quality>=1)draw(officeGlass);drawSupervisor()}
+for(const g of sections)if(Math.abs(g.z-camPos[2])<(gl?qualityConfig[quality].view:36)){draw(stage1aFloorM,g.pose);draw(stage1aPaintM,g.pose);draw(wm,g.pose);if(cameraMode===3||camPos[1]<5.7){draw(rm,g.pose);draw(stage1aLEDM,g.pose)}}for(const g of rackModels){let d=Math.hypot(g.x-camPos[0],g.z-camPos[2]);if(d<(gl?qualityConfig[quality].detail:15))draw(g.m,g.pose);else if(d<(gl?qualityConfig[quality].view:40))draw(g.far,g.pose)}for(const r of receivingModels)if(Math.hypot(r.x-camPos[0],r.z-camPos[2])<(gl?68:42))draw(receivingMesh,r.pose);for(const a of sim.npcs)if(Math.hypot(a.x-camPos[0],a.z-camPos[2])<(gl?45:28))drawNPC(a);if(!threeEngine&&(!advanced||quality<2))draw(shadow,transform(sim.x,0,sim.z,sim.angle));draw(sim.role==='monitor'||sim.onFoot||boardingAnim?emptyTruck:cameraMode===3?interior:truck,transform(sim.x,0,sim.z,sim.angle));if(cameraMode!==3||sim.onFoot||boardingAnim)drawVehicleWheels(transform(sim.x,0,sim.z,sim.angle),playerWheelPhase);if(boardingAnim||sim.onFoot)drawWalker(!boardingAnim&&cameraMode===3);draw(wheelModel,mul(transform(sim.x,0,sim.z,sim.angle),transform(0,cameraMode===3&&!sim.onFoot?1.42:1.58,cameraMode===3&&!sim.onFoot?.18:.16,-wheelVisual*Math.PI/180)));if(sim.height>1.35)draw(mastExtend,transform(sim.x,sim.height-1.35,sim.z,sim.angle));draw(cameraMode===3&&!sim.onFoot?oldForks:forks,transform(sim.x,sim.height,sim.z,sim.angle));
  if(sim.role==='worker')for(const c of sim.workerCrates)if(c.state!=='held'&&Math.abs(c.p[1]-camPos[2])<60)draw(workerBoxMesh,transform(c.p[0],0,c.p[1]));
- for(let i=sim.index;i<sim.jobs.length;i++){if(i===sim.index&&sim.carry)continue;const j=sim.jobs[i];draw(pallet,transform(j.p[0],0,j.p[1],j.rot||0));if(j.damage)draw(damaged,transform(j.p[0],0,j.p[1],j.rot||0))}
- for(const done of sim.completed){draw(pallet,transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}
- if(sim.carry){let p=sim.loadPose();if(p){draw(pallet,transform(p.x,p.y,p.z,p.rot));if(sim.job?.damage)draw(damaged,transform(p.x,p.y,p.z,p.rot))}}
+ for(let i=sim.index;i<sim.jobs.length;i++){if(i===sim.index&&(sim.carry||sim.helper?.held))continue;const j=sim.jobs[i];drawStage1CPallet(transform(j.p[0],0,j.p[1],j.rot||0));if(j.damage)draw(damaged,transform(j.p[0],0,j.p[1],j.rot||0))}
+ for(const done of sim.completed){drawStage1CPallet(transform(done.p[0],done.y||0,done.p[1],done.rot||0));if(done.damage)draw(damaged,transform(done.p[0],done.y||0,done.p[1],done.rot||0))}
+ if(sim.carry){let p=sim.loadPose();if(p){drawStage1CPallet(transform(p.x,p.y,p.z,p.rot));if(sim.job?.damage)draw(damaged,transform(p.x,p.y,p.z,p.rot))}}
  if(sim.goal){const [x,z]=sim.goal;const sy=sim.role==='driver'&&sim.carry&&sim.job?sim.job.shelf:0;draw(sim.carry?markB:markA,transform(x,sy,z));if(sim.carry&&sim.job)draw(shelfMark,transform(sim.job.rackX-sim.job.side*1.22,sy,z));const y=sy+1.75+Math.sin(now/280)*.15;draw(sim.carry?ab:aa,transform(x,y,z,Math.atan2(camPos[0]-x,camPos[2]-z)))}
  if(gl){if(threeEngine){try{threeEngine.render(drawQueue,projection(aspect,cameraMode===3?(portrait?1.18:1.23):portrait?1.13:.95),look(camPos,target),camPos,quality,width,height);drawQueue.length=0}catch(e){console.warn("Three.js render fallback",e.message);try{threeEngine.dispose()}catch{}threeEngine=null;rawReady=false;rawGeneration++;canvas.width=width;canvas.height=height;gl.enable(gl.DEPTH_TEST);flushWebGL(viewProj,camPos)}}else flushWebGL(viewProj,camPos)}else softFlush();if(now-prevAngle>100){drawMap();updateHUD();prevAngle=now}requestAnimationFrame(frame)}
 window.addEventListener('contextmenu',e=>e.preventDefault());
