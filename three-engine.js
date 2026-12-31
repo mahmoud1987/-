@@ -24,12 +24,18 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    const industrialBackground=0x8f9ca5;
    renderer.setClearColor(industrialBackground);
    scene.background=new T.Color(industrialBackground);
-   scene.fog=new T.FogExp2(industrialBackground,0.0065);
+   // === STAGE 1B START ===
+   // 1A follow-up: milder atmospheric fog
+   scene.fog=new T.FogExp2(industrialBackground,.0038);
+   // === STAGE 1B END ===
    // === STAGE 1A-FIX START ===
    // 3: stronger directional contrast without new lights
-   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,.82);
-   const ambient=new T.AmbientLight(0xe3edf5,.08);
-   const sun=new T.DirectionalLight(0xfff5e8,2.65);
+   // === STAGE 1B START ===
+   // 1A follow-up: reinforce directional contrast without adding lights
+   const hemisphere=new T.HemisphereLight(0xddeeff,0xb9ab96,.72);
+   const ambient=new T.AmbientLight(0xe3edf5,.07);
+   const sun=new T.DirectionalLight(0xfff5e8,2.83);
+   // === STAGE 1B END ===
    sun.position.set(-16,24,-12);sun.target.position.set(0,0,0);
    // === STAGE 1A-FIX END ===
    sun.castShadow=true;
@@ -86,6 +92,25 @@ global.createWarehouseThreeRenderer=function(canvas,context){
  // === STAGE 1A START ===
  // Task 5: local TextureLoader with all-or-nothing fallback
  const textures={floor:grain('floor'),card:grain('card'),generic:grain('generic')};
+ // === STAGE 1B START ===
+ // Task 3: shared UMD CanvasTexture atlas; two labels, one mesh batch
+ function makeStage1BSignAtlas(){
+   try{
+     const canvas=global.document.createElement('canvas');canvas.width=1024;canvas.height=256;
+     const ctx=canvas.getContext('2d');if(!ctx)return null;
+     ctx.fillStyle='#f4f7f8';ctx.fillRect(0,0,1024,256);
+     ctx.strokeStyle='#263b50';ctx.lineWidth=10;
+     ctx.strokeRect(8,8,240,240);ctx.strokeRect(264,8,752,240);
+     ctx.fillStyle='#20354a';ctx.textAlign='center';ctx.textBaseline='middle';
+     ctx.font='bold 176px sans-serif';ctx.fillText('B',128,135);
+     ctx.font='bold 112px sans-serif';ctx.fillText('B-12 L2',640,135);
+     const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+     tex.anisotropy=Math.max(1,Math.min(4,renderer.capabilities.getMaxAnisotropy()||1));
+     return tex;
+   }catch(e){return null}
+ }
+ const signAtlas=makeStage1BSignAtlas();if(signAtlas)textures.signAtlas=signAtlas;
+ // === STAGE 1B END ===
  const concreteMaps={},concreteMaterials=new Set();
  let concreteStatus='loading',concreteDisposed=false;
  function loadConcrete030(){
@@ -126,7 +151,10 @@ global.createWarehouseThreeRenderer=function(canvas,context){
    // 2: polished dielectric concrete with subtler normals
    mat.normalScale.set(.10,.10);
    mat.roughnessMap=concreteMaps.roughness;
-   mat.color.setRGB(1.42,1.42,1.42);
+   // === STAGE 1B START ===
+   // 1A follow-up: neutral industrial concrete luminance
+   mat.color.setRGB(1.15,1.15,1.15);
+   // === STAGE 1B END ===
    mat.roughness=.48;mat.metalness=0;
    mat.envMapIntensity=1.10;mat.needsUpdate=true;
    // === STAGE 1A-FIX END ===
@@ -142,6 +170,10 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   if(m.look==='concrete030')for(let j=0;j<uvs.length;j++)uvs[j]*=.25/1.15;
   // === STAGE 1A-FIX END ===
   let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3));g.setAttribute('normal',new T.BufferAttribute(normals,3));g.setAttribute('color',new T.BufferAttribute(colors,3));g.setAttribute('uv',new T.BufferAttribute(uvs,2));g.computeBoundingSphere();
+  // === STAGE 1B START ===
+  // Task 3: exact sign UVs, not world-space tiled UVs
+  if(m.stage1bSignUV?.length===n*2)g.setAttribute('uv',new T.BufferAttribute(m.stage1bSignUV,2));
+  // === STAGE 1B END ===
   const look=m.look||'generic',alpha=m.transparent||1,glass=alpha<1;
   // Reflection approximation for office glazing without expensive transmission or an extra render pass.
   let mat=new T.MeshStandardMaterial({vertexColors:true,roughness:glass?.13:look==='floor'?.39:look==='steel'?.44:look==='card'?.8:.68,metalness:glass?.12:look==='steel'?.28:look==='floor'?.08:0,envMapIntensity:glass?1.15:look==='floor'?.75:look==='steel'?.8:.32,map:glass?null:look==='floor'?textures.floor:look==='card'?textures.card:textures.generic,side:T.DoubleSide,transparent:glass,opacity:alpha,depthWrite:!glass});
@@ -159,6 +191,15 @@ global.createWarehouseThreeRenderer=function(canvas,context){
   if(m.lamp){mat.emissive.setHex(0xffffff);mat.emissiveIntensity=m.stageLED?2.2:.5;}
   if(m.stageLED){mat.map=null;mat.roughness=.5;mat.metalness=0;}
   // === STAGE 1A END ===
+  // === STAGE 1B START ===
+  // Tasks 3/4: readable sign and self-lit office screens, glass reflection
+  if(m.stage1bSignUV||m.stage1bScreen){
+    mat.dispose();
+    mat=new T.MeshBasicMaterial({vertexColors:!m.stage1bSignUV,color:0xffffff,
+      map:m.stage1bSignUV?(textures.signAtlas||null):null,side:T.DoubleSide,toneMapped:false});
+  }
+  if(m.stage1bGlass){mat.roughness=.18;mat.envMapIntensity=.95;}
+  // === STAGE 1B END ===
     // === STAGE 1A-FIX START ===
   // 3: record policy groups for live diagnostics
   cached={g,material:mat,cast:!m.noShadow&&!m.transparent,receive:!m.transparent,pool:null,capacity:0,shadowGroup:m.shadowGroup||(m.blender?'forklift':null)};
