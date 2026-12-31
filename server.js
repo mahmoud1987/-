@@ -24,7 +24,7 @@ server.on('upgrade',(req,socket,head)=>{
 function send(ws,message){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<1024*1024)ws.send(JSON.stringify(message))}
 function code(){let c;do{c=crypto.randomBytes(5).toString('hex').slice(0,6).toUpperCase()}while(rooms.has(c));return c}
 function newRoom(){const c=code(),sim=new Sim();sim.startRole('driver',0,true);sim.x=0;sim.z=-163.5;const room={code:c,sim,players:new Map(),emptySince:0,lastHelp:null};rooms.set(c,room);return room}
-function spawn(role,slot){const x=[-5.5,-2.75,0,2.75,5.5][slot%5],z=-161.5+Math.floor(slot/5)*5.6;return {role,x,z,a:0,onFoot:role!=='driver',wx:role==='monitor'&&slot===0?5.7:x,wz:role==='monitor'&&slot===0?-166:z,wa:role==='monitor'?Math.PI:0,walkPhase:0,walkSpeed:0,v:0,height:0,held:0,carry:false,monitorSeated:false}}
+function spawn(role,slot){const x=[-1.65,1.65,-5,5][slot%4],z=-163.5+Math.floor(slot/4)*6.8;return {role,x,z,a:0,onFoot:role!=='driver',wx:x,wz:z,wa:0,walkPhase:0,walkSpeed:0,v:0,height:0,held:0,carry:false,monitorSeated:false}}
 function state(p,d){if(!d||typeof d!=='object')return p.state;const a=p.state,role=a.role;
  const x=num(d.x,-20,20,a.x),z=num(d.z,-173,173,a.z),wx=num(d.wx,-20,20,a.wx),wz=num(d.wz,-173,173,a.wz);
  return {role,x,z,a:num(d.a,-10000,10000,a.a),onFoot:role==='monitor'?!d.monitorSeated:role==='worker'||!!d.onFoot,wx,wz,wa:num(d.wa,-10000,10000,a.wa),walkPhase:num(d.walkPhase,0,1e7,a.walkPhase),walkSpeed:num(d.walkSpeed,0,4),v:num(d.v,-28,28),height:num(d.height,0,3.6),held:role==='worker'?Math.round(num(d.held,0,2)):0,carry:role==='driver'&&!!d.carry,monitorSeated:role==='monitor'&&!!d.monitorSeated}}

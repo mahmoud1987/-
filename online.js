@@ -63,14 +63,17 @@
  function onGameEvent(ev){if(!state.connected)return;let kind=null;if(ev.type==='delivery'&&['delivered','cratesDelivered'].includes(ev.msg))kind='delivery';if(ev.type==='hit'||ev.type==='cargo')kind='accident';if(!kind)return;send({type:'event',kind,seq:++state.seq})}
  function drawScores(){if(!state.scores)return;const sig=JSON.stringify(state.scores.map(p=>[p.id,p.boxes,p.accidents,p.energy]))+lang;const open=!$t('leaderModal').classList.contains('hidden');if(sig===state.scoreSig&&!open)return;state.scoreSig=sig;let score=[...state.scores].sort((a,b)=>b.boxes-a.boxes||a.accidents-b.accidents||b.energy-a.energy);const show=(el,entries)=>{el.replaceChildren();entries.forEach((p,i)=>{let row=document.createElement('div');row.textContent=(score.indexOf(p)+1)+'. '+p.name+(p.id===state.id?' ('+t('you')+')':'')+' · '+p.boxes+' '+t('boxes')+' · '+p.accidents+' '+t('accidents')+' · '+p.energy+'%';el.append(row)})};show($t('onlineBoard'),score.slice(0,3));if(!$t('leaderModal').classList.contains('hidden'))show($t('leaderList'),score)}
  function requestHelp(){if(!state.connected||state.helpPending||sim.helper||!sim.job||sim.carry||sim.secured){notify('helperUnavailable');return}state.helpPending=true;const j=sim.job;send({type:'help',index:sim.index,job:{p:j.p,d:j.d,shelf:j.shelf,side:j.side,rack:j.rack,slot:j.slot,damage:j.damage}});setTimeout(()=>{if(state.helpPending){state.helpPending=false;notify('helperUnavailable')}},25000)}
- function drawMapPeers(ctx,xy){
- if(!state.connected||!state.peers.size)return;
+ function playerColor(slot){return slot===0?'#ffd338':slot===1?'#ff525b':'hsl('+Math.round((slot*137.508+150)%360)+' 88% 65%)'}
+function drawMapPeers(ctx,xy){
+ if(!state.connected)return;
  const w=ctx.canvas.width,h=ctx.canvas.height,big=w>250,pad=14,r=big?6:3.5,labels=[],positions=[];
  ctx.save();ctx.font=(big?'bold 13px':'bold 9px')+' system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';
+ const [sx,sy]=xy(sim.viewX,sim.viewZ),selfColor=playerColor(state.slot),sr=big?11:9;
+ if(sx>=8&&sx<=w-8&&sy>=8&&sy<=h-8){ctx.lineWidth=big?4:3;ctx.strokeStyle='#102631';ctx.beginPath();ctx.arc(sx,sy,sr+1.5,0,Math.PI*2);ctx.stroke();ctx.lineWidth=big?3:2;ctx.strokeStyle=selfColor;ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.stroke()}
  for(const p of state.peers.values()){
   const [rx,rz]=xy(p.role==='monitor'&&p.monitorSeated?5.7:p.onFoot?p.wx:p.x,p.role==='monitor'&&p.monitorSeated?-166.9:p.onFoot?p.wz:p.z),x=Math.max(pad,Math.min(w-pad,rx)),y=Math.max(pad,Math.min(h-pad,rz)),outside=x!==rx||y!==rz;
   positions.push({x,y,p,outside});
-  ctx.strokeStyle='#0b2530';ctx.fillStyle='#51ffe0';ctx.lineWidth=big?2:1.8;
+  ctx.strokeStyle='#0b2530';ctx.fillStyle=playerColor(p.slot);ctx.lineWidth=big?2:1.8;
   if(outside){const a=Math.atan2(rz-y,rx-x),size=big?9:5;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*size,y+Math.sin(a)*size);ctx.lineTo(x+Math.cos(a+2.45)*size,y+Math.sin(a+2.45)*size);ctx.lineTo(x+Math.cos(a-2.45)*size,y+Math.sin(a-2.45)*size);ctx.closePath()}
   else{ctx.beginPath();ctx.arc(x,y,r+1.5,0,Math.PI*2)}
   ctx.fill();ctx.stroke();if(!outside){ctx.fillStyle='#103c46';ctx.beginPath();ctx.arc(x,y,Math.max(1.3,r*.45),0,Math.PI*2);ctx.fill()}
@@ -81,7 +84,7 @@
   const offsets=[[r+5,-th/2],[-tw-r-5,-th/2],[-tw/2,-th-r-5],[-tw/2,r+5],[r+5,-th-r-2],[-tw-r-5,r+6]];
   let box=null;
   for(const [dx,dy] of offsets){const bx=Math.max(9,Math.min(w-tw-9,x+dx)),by=Math.max(9,Math.min(h-th-9,y+dy));if(!labels.some(q=>bx<q.x+q.w+2&&bx+tw+2>q.x&&by<q.y+q.h+2&&by+th+2>q.y)&&!positions.some(q=>q.p!==p&&q.x>bx-5&&q.x<bx+tw+5&&q.y>by-5&&q.y<by+th+5)){box={x:bx,y:by,w:tw,h:th};break}}
-  if(!box&&!big)continue;if(!box)continue;labels.push(box);ctx.fillStyle='#0b2837e8';ctx.fillRect(box.x,box.y,box.w,box.h);ctx.fillStyle='#acfff1';ctx.fillText(label,box.x+3,box.y+box.h/2)
+  if(!box&&!big)continue;if(!box)continue;labels.push(box);ctx.fillStyle='#0b2837e8';ctx.fillRect(box.x,box.y,box.w,box.h);ctx.fillStyle=playerColor(p.slot);ctx.fillText(label,box.x+3,box.y+box.h/2)
  }
  ctx.restore();
 }
@@ -90,7 +93,7 @@
  $t('roomCopy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);$t('roomCopy').textContent=t('copied');setTimeout(()=>$t('roomCopy').textContent=t('copy'),1600)}catch{$t('onlineRoomCode').textContent=state.code}};
  $t('leaveRoom').onclick=()=>home();$t('leaderOpen').onclick=()=>{$t('leaderModal').classList.remove('hidden');drawScores()};$t('leaderClose').onclick=()=>{$t('leaderModal').classList.add('hidden')};$t('speedLimit').oninput=()=>{sim.speedLimit=Number($t('speedLimit').value);store('warehouse-speed-limit',String(sim.speedLimit));translateOnline()};
  let limit=15;try{limit=Number(localStorage.getItem('warehouse-speed-limit')||15)}catch{}sim.speedLimit=Math.max(15,Math.min(100,Number.isFinite(limit)?limit:15));$t('speedLimit').value=sim.speedLimit;
- const playerLegend=document.createElement('span');playerLegend.id='onlineMapLegend';playerLegend.style.color='#51ffe0';playerLegend.className='hidden';const legendIcon=document.createElement('b');legendIcon.textContent='● ◀ ';const legendText=document.createElement('span');legendText.dataset.online='mapFriends';playerLegend.append(legendIcon,legendText);document.querySelector('.map-legend')?.append(playerLegend);
+ const playerLegend=document.createElement('span');playerLegend.id='onlineMapLegend';playerLegend.style.color='#51ffe0';playerLegend.className='hidden';const legendIcon=document.createElement('b');legendIcon.textContent='●';legendIcon.style.color='#ffd338';const redIcon=document.createElement('b');redIcon.textContent=' ● ';redIcon.style.color='#ff525b';const legendText=document.createElement('span');legendText.dataset.online='mapFriends';playerLegend.append(legendIcon,redIcon,legendText);document.querySelector('.map-legend')?.append(playerLegend);
 $t('mapOpen').addEventListener('click',()=>{if(sim.onlineMode&&mapOpen){mapZoom=1;playerLegend.classList.remove('hidden');drawMap()}else playerLegend.classList.add('hidden')});
 $t('lang').addEventListener('click',translateOnline);translateOnline();window.WarehouseOnline={state,tick,drawPeers,disconnect,requestHelp,drawMapPeers,translateOnline,onGameEvent};
  window.addEventListener('pagehide',()=>{if(state.socket)state.socket.close()});
