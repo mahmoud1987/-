@@ -66,21 +66,21 @@
  function playerColor(slot){return slot===0?'#ffd338':slot===1?'#ff525b':'hsl('+Math.round((slot*137.508+150)%360)+' 88% 65%)'}
 function drawMapPeers(ctx,xy){
  if(!state.connected)return;
- const w=ctx.canvas.width,h=ctx.canvas.height,big=w>250,pad=14,r=big?6:3.5,labels=[],positions=[];
- ctx.save();ctx.font=(big?'bold 13px':'bold 9px')+' system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';
- const [sx,sy]=xy(sim.viewX,sim.viewZ),selfColor=playerColor(state.slot),sr=big?11:9;
+ const w=ctx.canvas.width,h=ctx.canvas.height,big=w>250,rect=ctx.canvas.getBoundingClientRect?.(),scale=big&&rect?Math.max(.22,Math.min(1,rect.width/w,rect.height/h)):1,r=big?Math.min(14,Math.max(6,4.5/scale)):3.5,pad=Math.max(14,r+3),fontSize=big?Math.round(11/scale):9,labels=[],positions=[];
+ ctx.save();ctx.font='bold '+fontSize+'px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';
+ const [sx,sy]=xy(sim.viewX,sim.viewZ),selfColor=playerColor(state.slot),sr=big?Math.max(11,5.4/scale):9;
  if(sx>=8&&sx<=w-8&&sy>=8&&sy<=h-8){ctx.lineWidth=big?4:3;ctx.strokeStyle='#102631';ctx.beginPath();ctx.arc(sx,sy,sr+1.5,0,Math.PI*2);ctx.stroke();ctx.lineWidth=big?3:2;ctx.strokeStyle=selfColor;ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.stroke()}
  for(const p of state.peers.values()){
   const [rx,rz]=xy(p.role==='monitor'&&p.monitorSeated?5.7:p.onFoot?p.wx:p.x,p.role==='monitor'&&p.monitorSeated?-166.9:p.onFoot?p.wz:p.z),x=Math.max(pad,Math.min(w-pad,rx)),y=Math.max(pad,Math.min(h-pad,rz)),outside=x!==rx||y!==rz;
   positions.push({x,y,p,outside});
   ctx.strokeStyle='#0b2530';ctx.fillStyle=playerColor(p.slot);ctx.lineWidth=big?2:1.8;
-  if(outside){const a=Math.atan2(rz-y,rx-x),size=big?9:5;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*size,y+Math.sin(a)*size);ctx.lineTo(x+Math.cos(a+2.45)*size,y+Math.sin(a+2.45)*size);ctx.lineTo(x+Math.cos(a-2.45)*size,y+Math.sin(a-2.45)*size);ctx.closePath()}
+  if(outside){const a=Math.atan2(rz-y,rx-x),size=big?Math.max(9,r+3):5;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*size,y+Math.sin(a)*size);ctx.lineTo(x+Math.cos(a+2.45)*size,y+Math.sin(a+2.45)*size);ctx.lineTo(x+Math.cos(a-2.45)*size,y+Math.sin(a-2.45)*size);ctx.closePath()}
   else{ctx.beginPath();ctx.arc(x,y,r+1.5,0,Math.PI*2)}
   ctx.fill();ctx.stroke();if(!outside){ctx.fillStyle='#103c46';ctx.beginPath();ctx.arc(x,y,Math.max(1.3,r*.45),0,Math.PI*2);ctx.fill()}
  }
  if(big||positions.length<=3) for(const {x,y,p,outside} of positions){
   const raw=String(p.name||t('friend')),label=raw.length>(big?18:8)?raw.slice(0,big?18:8)+'…':raw;
-  const tw=ctx.measureText(label).width+6,th=big?18:13;
+  const tw=ctx.measureText(label).width+Math.max(6,5/scale),th=big?Math.ceil(fontSize*1.3):13;
   const offsets=[[r+5,-th/2],[-tw-r-5,-th/2],[-tw/2,-th-r-5],[-tw/2,r+5],[r+5,-th-r-2],[-tw-r-5,r+6]];
   let box=null;
   for(const [dx,dy] of offsets){const bx=Math.max(9,Math.min(w-tw-9,x+dx)),by=Math.max(9,Math.min(h-th-9,y+dy));if(!labels.some(q=>bx<q.x+q.w+2&&bx+tw+2>q.x&&by<q.y+q.h+2&&by+th+2>q.y)&&!positions.some(q=>q.p!==p&&q.x>bx-5&&q.x<bx+tw+5&&q.y>by-5&&q.y<by+th+5)){box={x:bx,y:by,w:tw,h:th};break}}
