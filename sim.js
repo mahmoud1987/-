@@ -43,44 +43,46 @@ for(let li=0;li<levels.length;li++){
 const makeJobs=jobs=>jobs.map(j=>({...j,p:[...j.p],d:[...j.d],rot:0,damage:0}));
 class Sim {
  constructor(){this.start(0,false);this.mode='intro';}
- start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;this.onFoot=false;this.walkX=this.x;this.walkZ=this.z;this.walkAngle=this.angle;this.walkSpeed=0;this.walkPhase=0;this.role='driver';this.monitorZone=-1;this.monitorSeated=false;this.workerTasks=[];this.workerIndex=0;this.workerCrates=[];this.heldCrates=[];this.teamDone=0;this.helper=null;this.supervisor={camera:0,checked:0,t:0,cycle:0};this.npcs=this.makeNPCs();}
- makeNPCs(){const actors=[];for(let i=0;i<zoneCenters.length;i++){const c=zoneCenters[i];for(const side of [-1,1]){
- // 16 workers on each side per zone, spread among four lanes and four longitudinal work bays.
- for(let lane=0;lane<4;lane++)for(let bay=0;bay<4;bay++){const center=c+[-33,-13,13,33][bay]+(lane-1.5)*1.4+(i===0&&side===1&&lane===0&&bay===0?10:0),span=2.6+(lane+bay)%3*.4;actors.push({kind:'worker',x:side*[6.15,11.45,13.1,14.85][lane],z:center+(bay%2?1:-1)*1.2,a:bay%2?Math.PI:0,side,center,phase:i*7+lane*2.3+bay*1.7+side,dir:bay%2?-1:1,span,speed:0})}
- const count=i===0||side===-1?7:6;for(let bay=0;bay<count;bay++){const center=c+[-37,-28,-16,-5,7,17,34][bay],dir=bay%2?-1:1;actors.push({kind:'truck',x:side*16.8,z:center+dir*.5,a:dir===1?0:Math.PI,center,phase:i*7+bay*1.3+side,dir,span:2.0+(bay%3)*.3,speed:0,loaded:true})}}}
- return actors.map((a,i)=>({...a,id:'NPC-'+String(i+1),variant:i%4,scale:.94+(i%7)*.02,walkPhase:i*.71,walkBlend:0,turnWait:0}))}
+ start(level=0,free=false){this.level=level;this.free=free;this.mode='playing';this.x=levels[level].start[0];this.z=levels[level].start[1];this.angle=levels[level].start[2];this.v=0;this.height=0;this.health=100;this.score=0;this.time=free?Infinity:levels[level].time;this.index=0;this.jobs=makeJobs(levels[level].jobs);this.completed=[];this.carry=false;this.secured=false;this.offset=null;this.cool=0;this.elapsed=0;this.messages=[];this.hits=0;this.cargoHits=0;this.cargoCool=0;this.shelfCool=0;this.onFoot=false;this.walkX=this.x;this.walkZ=this.z;this.walkAngle=this.angle;this.walkSpeed=0;this.walkPhase=0;this.role='driver';this.monitorZone=-1;this.monitorSeated=false;this.workerTasks=[];this.workerIndex=0;this.workerCrates=[];this.heldCrates=[];this.teamDone=0;this.supervisor={camera:0,checked:0,t:0,cycle:0};this.npcs=this.makeNPCs();}
+ makeNPCs(){const actors=[];
+ // Dedicated work bays on the two sides of each of the four zones. Keep the central
+ // driving aisle, zone boundaries and all three receiving cross-aisles clear.
+ const bays=[-36,-30,-16,-8,8,16,30,36];
+ for(let i=0;i<zoneCenters.length;i++){const c=zoneCenters[i];
+ for(const side of [-1,1]){
+ for(let lane=0;lane<2;lane++)for(let bay=0;bay<8;bay++){
+ const center=c+bays[bay]+(lane? .4:-.4),span=1.1+(bay%3)*.2,dir=(lane+bay)%2?-1:1;
+ actors.push({kind:'worker',x:side*[11.45,13.65][lane],z:center-dir*span*.7,a:dir===1?0:Math.PI,side,center,phase:i*7+lane*2.3+bay*1.7+side,dir,span,speed:0,loaded:(lane+bay)%2===0,workWait:0,turnWait:0})}
+ const count=i===0||side===-1?7:6;
+ for(let bay=0;bay<count;bay++){const center=c+bays[bay+(count===6?1:0)],dir=bay%2?-1:1,span=1.15;
+ actors.push({kind:'truck',x:side*16.8,z:center-dir*span*.7,a:dir===1?0:Math.PI,center,phase:i*7+bay*1.3+side,dir,span,speed:0,loaded:bay%2===0,workWait:0,turnWait:0,lift:.38})}
+ }}return actors.map((a,i)=>({...a,id:'NPC-'+String(i+1),variant:i%4,scale:.94+(i%7)*.02,walkPhase:i*.71,walkBlend:0}))}
  npcNear(x,z,pad=0){return this.npcs.some(a=>dist([x,z],[a.x,a.z])<(a.kind==='truck'?1.1:.34)+pad)}
  stepNPC(dt){for(const a of this.npcs){
- if(a===this.helper?.truck)continue;
+ const truck=a.kind==='truck',radius=truck?1.1:.34,pace=truck?1.65:1.12+(a.variant||0)*.10;
  a.phase+=dt;
- if(a.kind==='worker'){
-  const rotate=(target)=>{const d=Math.atan2(Math.sin(target-a.a),Math.cos(target-a.a));a.a+=clamp(d,-4.5*dt,4.5*dt);return Math.abs(d)<.15};
-  const advance=(x,z)=>{const moved=Math.hypot(x-a.x,z-a.z);a.x=x;a.z=z;a.walkPhase+=moved*5.5;a.speed=moved/Math.max(dt,.001);a.walkBlend+=clamp(Math.min(1,a.speed/1.25)-a.walkBlend,-5*dt,5*dt)};
-  const stop=()=>advance(a.x,a.z);
-  const helper=this.helper?.truck;
-  if(helper&&dist([a.x,a.z],[helper.x,helper.z])<1.65){
-   const side=Math.sign(a.x-helper.x)||Math.sign(a.x)||1;
-   const xx=[a.x+side*dt*1.1,a.x-side*dt*1.1].find(x=>!this.collision(x,a.z,.32)&&!this.npcs.some(n=>n!==a&&n!==helper&&dist([x,a.z],[n.x,n.z])<(n.kind==='truck'?1.1:.55))&&dist([x,a.z],[helper.x,helper.z])>dist([a.x,a.z],[helper.x,helper.z]));
-   if(xx!==undefined&&rotate(Math.sign(xx-a.x)*Math.PI/2))advance(xx,a.z);else stop();continue;
-  }
-  const facing=rotate(a.dir===1?0:Math.PI);
-  a.turnWait=Math.max(0,a.turnWait-dt);
-  const remaining=Math.max(0,a.span-a.dir*(a.z-a.center));
-  const pace=(a.phase%11>8.2||a.turnWait>0||!facing)?0:Math.min(1.12+(a.variant||0)*.10,Math.sqrt(3.4*remaining));
-  const nextSpeed=a.speed+clamp(pace-a.speed,-2.4*dt,1.7*dt);
-  const nz=a.z+a.dir*Math.min(remaining,Math.max(0,nextSpeed)*dt);
-  const player=(this.role!=='monitor'||!this.monitorSeated)&&dist([a.x,nz],[this.viewX,this.viewZ])<1.05;
-  const vehicle=this.role==='driver'&&dist([a.x,nz],[this.x,this.z])<2.0;
-  if(player||vehicle||!facing){stop();continue}
-  advance(a.x,nz);
-  if(remaining<=.015||Math.abs(a.z-a.center)>=a.span-.015){a.dir*=-1;a.turnWait=.38;a.speed=0}
-  continue;
- }
- const pause=a.phase%15>12.8,speed=pause?0:1.7,nz=a.z+a.dir*speed*dt;
- const player=(this.role!=='monitor'||!this.monitorSeated)&&dist([a.x,nz],[this.viewX,this.viewZ])<2.2,vehicle=this.role==='driver'&&dist([a.x,nz],[this.x,this.z])<2.0;
- const helperNear=this.helper&&dist([a.x,nz],[this.helper.truck.x,this.helper.truck.z])<2.4,traffic=this.npcs.some(n=>n!==a&&n.kind==='truck'&&Math.abs(n.x-a.x)<2.3&&Math.abs(n.z-nz)<2.5);
- if(!player&&!vehicle&&!helperNear&&!traffic){a.z=nz;a.speed=speed}else a.speed=0;
- if(a.z>=a.center+a.span){a.z=a.center+a.span;a.dir=-1}else if(a.z<=a.center-a.span){a.z=a.center-a.span;a.dir=1}a.a=a.dir===1?0:Math.PI;
+ const rotate=target=>{const d=Math.atan2(Math.sin(target-a.a),Math.cos(target-a.a));a.a+=clamp(d,-(truck?2.6:4.5)*dt,(truck?2.6:4.5)*dt);return Math.abs(d)<.15};
+ const advance=z=>{const moved=Math.abs(z-a.z);a.z=z;a.walkPhase+=moved*5.5;a.speed=moved/Math.max(dt,.001);a.walkBlend+=clamp(Math.min(1,a.speed/1.25)-a.walkBlend,-5*dt,5*dt)};
+ const stop=()=>advance(a.z);
+ // Work at each endpoint: pickup, carry, unload, then return empty. Independent
+ // of the player's mission, so colleagues never take the marked player pallet.
+ if(a.workWait>0){a.workWait=Math.max(0,a.workWait-dt);if(truck)a.lift=.38+.30*Math.sin(Math.PI*a.workWait/.95);
+ stop();if(a.workWait<=0){if(a.loaded){this.teamDone++;this.supervisor.checked++}a.loaded=!a.loaded;a.dir*=-1;a.turnWait=.24;if(truck)a.lift=.38}continue}
+ a.turnWait=Math.max(0,a.turnWait-dt);
+ const approaching=(x,z,px,pz,pad)=>{const next=dist([x,z],[px,pz]),current=dist([a.x,a.z],[px,pz]);return next<radius+pad&&next<current+.00001};
+ const playerClose=(x,z,pad)=>approaching(x,z,this.x,this.z,pad)||((this.onFoot||this.role==='worker')&&approaching(x,z,this.walkX,this.walkZ,Math.min(pad,.85)));
+ // Yield before approaching the player. Move away along the assigned lane when
+ // possible; never enter a cross aisle or walk through a person/vehicle.
+ const remaining=Math.max(0,a.span-a.dir*(a.z-a.center));
+ const facing=rotate(a.dir===1?0:Math.PI);
+ const desired=facing&&a.turnWait===0?Math.min(pace,Math.sqrt(3.4*remaining)):0;
+ const nextSpeed=a.speed+clamp(desired-a.speed,-2.8*dt,1.8*dt);
+ const nz=a.z+a.dir*Math.min(remaining,Math.max(0,nextSpeed)*dt);
+ if(playerClose(a.x,nz,truck?1.9:1.45)||this.collision(a.x,nz,radius)||this.npcs.some(n=>n!==a&&Math.abs(n.x-a.x)<radius+(n.kind==='truck'?1.1:.34)+.15&&dist([a.x,nz],[n.x,n.z])<radius+(n.kind==='truck'?1.1:.34)+.15)){
+ const away=Math.sign(a.z-(this.onFoot?this.walkZ:this.z));if(away&&a.dir!==away&&a.span-away*(a.z-a.center)>.4){a.dir=away;a.turnWait=.24}stop();continue}
+ if(!facing){stop();continue}
+ advance(nz);
+ if(a.span-a.dir*(a.z-a.center)<=.015){stop();a.workWait=truck?.95:.62}
  }}
  startRole(role,level=0,free=false){this.start(level,free||role==='monitor');this.role=role;if(role==='monitor'){this.monitorZone=-1;this.monitorSeated=false;this.onFoot=true;this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=Math.PI;return}if(role==='worker'){this.onFoot=true;this.walkX=-2;this.walkZ=this.z;this.walkAngle=this.angle;this.makeWorkerTasks(level);this.time=free?Infinity:420;}}
  returnToSafe(){if(this.role==='monitor'){this.monitorZone=-1;if(!this.monitorSeated){this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=Math.PI;this.walkSpeed=0}this.post('hint','returned');return true}
@@ -113,25 +115,6 @@ class Sim {
   // Remove unnecessary turns, only if the entire straight segment remains unobstructed.
   let path=[raw[0]],i=0;while(i<raw.length-1){let far=raw.length-1;while(far>i+1&&!clear(raw[i],raw[far]))far--;if(!clear(raw[i],raw[far]))return null;path.push(raw[far]);i=far}return path;
  }
- requestHelp(){if(this.mode!=='playing'||this.role!=='driver'||!this.job||this.carry||this.secured||this.helper)return false;const j=this.job;
- const trucks=this.npcs.filter(a=>a.kind==='truck').sort((a,b)=>dist([a.x,a.z],j.p)-dist([b.x,b.z],j.p));
- for(const truck of trucks){const opts={ignoreNPC:truck,ignoreJob:j,avoidPlayer:true};for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){
- const pickup=[j.p[0]-Math.sin(angle)*1.64,j.p[1]-Math.cos(angle)*1.64],drop=[j.d[0]-j.side*1.64,j.d[1]];if(this.collision(...pickup,.9)||this.collision(...drop,.9))continue;
- const path=this.planReturnPath([truck.x,truck.z],pickup,false,opts);if(!path)continue;const delivery=this.planReturnPath(pickup,drop,false,opts);if(!delivery)continue;
- this.helper={truck,job:j,stage:'pickup',path: path.slice(1),target:pickup,pickupAngle:angle,drop,delivery:delivery.slice(1),height:0,held:false,phase:0,wait:0};
- truck.loaded=false;this.post('hint','helperAssigned');return true}}
- this.post('hint','helperUnavailable');return false}
- helperMove(dt,h){const a=h.truck;if(!h.path.length)return true;const goal=h.path[0],d=dist([a.x,a.z],goal),step=Math.min(d,dt*3.7);if(d<.015){h.path.shift();return h.path.length===0}const dx=(goal[0]-a.x)/d,dz=(goal[1]-a.z)/d,nx=a.x+dx*step,nz=a.z+dz*step;
- const blocked=this.npcs.some(n=>n!==a&&dist([nx,nz],[n.x,n.z])<(n.kind==='truck'?2.10:1.30))||dist([nx,nz],[this.viewX,this.viewZ])<1.5;
- if(blocked){a.speed=0;h.wait+=dt;if(h.wait>2){h.wait=0;const r=this.planReturnPath([a.x,a.z],h.target,false,{ignoreNPC:a,ignoreJob:h.job,avoidPlayer:true});if(r)h.path=r.slice(1)}return false}
- h.wait=0;a.x=nx;a.z=nz;a.a=Math.atan2(dx,dz);a.speed=3.7;a.phase+=dt;if(d<=step+.001)h.path.shift();return !h.path.length}
- stepHelper(dt){const h=this.helper;if(!h)return;const a=h.truck;if(h.stage==='pickup'){if(this.helperMove(dt,h)){a.a=h.pickupAngle;a.speed=0;h.stage='lift';h.phase=0}}
- else if(h.stage==='lift'){h.phase+=dt;h.held=true;h.height=Math.min(.40,h.phase*.55);if(h.height>=.40){h.stage='deliver';h.target=h.drop;h.path=h.delivery.slice();h.phase=0}}
- else if(h.stage==='deliver'){if(this.helperMove(dt,h)){a.a=h.job.side*Math.PI/2;a.speed=0;h.stage='place'}}
- else if(h.stage==='place'){const target=h.job.shelf+.16;h.height=Math.min(target,h.height+dt*.95);if(h.height>=target){h.phase+=dt;if(h.phase>.65)this.finishHelper(h)}}}
- finishHelper(h){if(this.helper!==h||this.job!==h.job)return;const j=h.job,a=h.truck;
- this.completed.push({p:[...j.d],y:j.shelf,slot:j.slot,rack:j.rack,type:'delivered',rot:a.a,damage:j.damage,by:'team'});this.teamDone++;this.score+=100+Math.max(0,Math.floor(this.free?0:this.time/12));this.index++;a.center=a.z;a.span=6;a.dir=1;a.loaded=false;this.helper=null;this.post('delivery','helperDelivered');
- if(this.index===this.jobs.length){if(this.free){this.index=0;this.completed=[];this.jobs=makeJobs(levels[(Math.floor(this.elapsed/10))%levels.length].jobs)}else{this.mode='won';this.score+=Math.round(this.health*2+this.time);this.post('won','won')}}}
  stepSupervisor(dt){if(this.role==='monitor')return;const m=this.supervisor;m.t+=dt;if(m.t<5)return;m.t=0;m.cycle++;let zone=zoneCenters.reduce((best,c,i)=>Math.abs(c-this.viewZ)<Math.abs(zoneCenters[best]-this.viewZ)?i:best,0);m.camera=m.cycle%3===0?(m.camera+1)%4:zone}
  makeWorkerTasks(level){const dir=level%2?-1:1;this.workerIndex=0;this.heldCrates=[];this.workerCrates=[];this.workerTasks=Array.from({length:6},(_,i)=>({p:[(i%2?1:-1)*5.4,this.z+dir*(13+i*13)],type:i%2===0?'crates':'check',label:(i%2===0?'BOX-':'CHK-')+String(i+1).padStart(2,'0')}));
  for(let i=0;i<this.workerTasks.length;i++){const task=this.workerTasks[i];if(task.type!=='crates')continue;const src=i===0?[-2,this.z+dir*3.5]:[this.workerTasks[i-1].p[0]*.78,this.workerTasks[i-1].p[1]+dir*2.1];for(let k=0;k<2;k++)this.workerCrates.push({id:'C-'+i+'-'+k,task:i,p:[src[0]+(k? .48:-.48),src[1]],state:'floor'})}}
@@ -167,10 +150,10 @@ class Sim {
  get shelfHeightOK(){return this.job&&Math.abs((this.loadPose()?.y??0)-this.job.shelf)<=.14}
  get targetHeight(){return this.job?this.job.shelf+.16:0}
  get shelfClose(){if(!this.carry||!this.job)return false;const p=this.loadPose();return !!p&&dist([p.x,p.z],this.job.d)<4.0}
- get ready(){if(this.role==='monitor')return this.monitorSeated||dist([this.walkX,this.walkZ],[5.7,-166.7])<1.45;if(this.role==='worker')return this.inspectReady;if(this.onFoot)return this.canBoard;if(this.helper)return false;if(!this.job||Math.abs(this.v)>.8)return false;if(this.carry)return this.inBay&&this.shelfHeightOK;if(this.secured)return false;return this.aligned&&this.height<=.12}
- get hint(){if(this.role==='monitor')return this.monitorSeated?'monitorInfo':this.ready?'deskReady':'deskApproach';if(this.role==='worker'){if(this.collectingCrates)return this.inspectReady?'crateReady':'crateApproach';if(this.workerGoal?.type==='crates')return this.inspectReady?'crateDeliverReady':'crateDeliverApproach';return this.inspectReady?'workerReady':'workerApproach'}if(this.onFoot)return this.canBoard?'walkBoard':'walkExplore';if(this.helper)return 'helperWorking';if(this.secured&&!this.carry)return 'raiseLoad';if(this.carry){if(this.shelfClose){if(!this.shelfHeightOK)return (this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf';if(this.inBay)return 'releaseShelf';return 'alignShelf'}if(this.height<.21)return 'raiseMove';return 'drop'}if(this.aligned&&this.height>.12)return 'lowerFork';if(this.ready)return 'readyPick';return 'alignFork'}
+ get ready(){if(this.role==='monitor')return this.monitorSeated||dist([this.walkX,this.walkZ],[5.7,-166.7])<1.45;if(this.role==='worker')return this.inspectReady;if(this.onFoot)return this.canBoard;if(!this.job||Math.abs(this.v)>.8)return false;if(this.carry)return this.inBay&&this.shelfHeightOK;if(this.secured)return false;return this.aligned&&this.height<=.12}
+ get hint(){if(this.role==='monitor')return this.monitorSeated?'monitorInfo':this.ready?'deskReady':'deskApproach';if(this.role==='worker'){if(this.collectingCrates)return this.inspectReady?'crateReady':'crateApproach';if(this.workerGoal?.type==='crates')return this.inspectReady?'crateDeliverReady':'crateDeliverApproach';return this.inspectReady?'workerReady':'workerApproach'}if(this.onFoot)return this.canBoard?'walkBoard':'walkExplore';if(this.secured&&!this.carry)return 'raiseLoad';if(this.carry){if(this.shelfClose){if(!this.shelfHeightOK)return (this.loadPose()?.y??0)<this.job.shelf?'raiseShelf':'lowerShelf';if(this.inBay)return 'releaseShelf';return 'alignShelf'}if(this.height<.21)return 'raiseMove';return 'drop'}if(this.aligned&&this.height>.12)return 'lowerFork';if(this.ready)return 'readyPick';return 'alignFork'}
  post(type,msg){if(type==='delivery'&&this.role!=='monitor')this.supervisor.checked++;this.messages.push({type,msg})}
- action(){if(this.mode!=='playing')return false;if(this.role==='monitor'){if(this.monitorSeated){this.monitorSeated=false;this.monitorZone=-1;this.onFoot=true;this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=0;this.post('hint','deskStand');return true}if(!this.ready){this.post('hint','deskApproach');return false}this.monitorSeated=true;this.onFoot=false;this.monitorZone=-1;this.walkSpeed=0;this.post('hint','deskSit');return true}if(this.role==='worker')return this.inspect();if(this.onFoot)return this.toggleWalk();if(this.helper){this.post('hint','helperWorking');return false}if(!this.job)return false;
+ action(){if(this.mode!=='playing')return false;if(this.role==='monitor'){if(this.monitorSeated){this.monitorSeated=false;this.monitorZone=-1;this.onFoot=true;this.walkX=5.7;this.walkZ=-166.0;this.walkAngle=0;this.post('hint','deskStand');return true}if(!this.ready){this.post('hint','deskApproach');return false}this.monitorSeated=true;this.onFoot=false;this.monitorZone=-1;this.walkSpeed=0;this.post('hint','deskSit');return true}if(this.role==='worker')return this.inspect();if(this.onFoot)return this.toggleWalk();if(!this.job)return false;
  if(this.secured&&!this.carry){this.post('hint','raiseLoad');return false;}
  if(!this.ready){this.post('hint',this.hint);return false;}
  if(!this.carry){const l=this.local(this.job.p);this.secured=true;this.offset={...l,rot:(this.job.rot||0)-this.angle};this.v=0;this.post('engage','engaged');return true;}
@@ -179,14 +162,14 @@ class Sim {
  return true;
  }
  collision(nx,nz,rad=.68+(this.carry?.22:0),ignoreRack=null){if(nx<-bounds.x+rad||nx>bounds.x-rad||nz<-bounds.z+rad||nz>bounds.z-rad)return 'wall';return barriers.some(([x,z,w,d,id])=>(!ignoreRack||id!==ignoreRack)&&Math.abs(nx-x)<w/2+rad&&Math.abs(nz-z)<d/2+rad)?'rack':null;}
- cargoContact(nx,nz){if(Math.abs(this.v)<.04)return null;let fx=Math.sin(this.angle),fz=Math.cos(this.angle),front=[nx+fx*1.62,nz+fz*1.62],loads=[...this.jobs.slice(this.index+((this.carry||this.secured||this.helper?.held)?1:0)),...this.completed.filter(j=>!j.rack)];let p=loads.find(j=>dist([nx,nz],j.p)<1.18||(this.v>2.4&&dist(front,j.p)<.67&&this.height<.38));return p||null;}
- bumpCargo(p,nx,nz){if(this.helper&&p===this.job){this.v=0;return}let dx=p.p[0]-nx,dz=p.p[1]-nz,d=Math.hypot(dx,dz)||1;const push=Math.min(.72,.18+Math.abs(this.v)*.13),tx=p.p[0]+dx/d*push,tz=p.p[1]+dz/d*push;
+ cargoContact(nx,nz){if(Math.abs(this.v)<.04)return null;let fx=Math.sin(this.angle),fz=Math.cos(this.angle),front=[nx+fx*1.62,nz+fz*1.62],loads=[...this.jobs.slice(this.index+((this.carry||this.secured)?1:0)),...this.completed.filter(j=>!j.rack)];let p=loads.find(j=>dist([nx,nz],j.p)<1.18||(this.v>2.4&&dist(front,j.p)<.67&&this.height<.38));return p||null;}
+ bumpCargo(p,nx,nz){let dx=p.p[0]-nx,dz=p.p[1]-nz,d=Math.hypot(dx,dz)||1;const push=Math.min(.72,.18+Math.abs(this.v)*.13),tx=p.p[0]+dx/d*push,tz=p.p[1]+dz/d*push;
  let shifted=false;if(!this.collision(tx,tz,.67)&&![...this.jobs.slice(this.index+((this.carry||this.secured)?1:0)),...this.completed.filter(j=>!j.rack)].some(j=>j!==p&&dist([tx,tz],j.p)<1.1)){p.p=[tx,tz];p.rot=(p.rot||0)+.12*Math.sign(dx||1);shifted=true}
  this.v*=.3;
  if(this.cargoCool<=0){this.cargoCool=.75;p.damage=Math.min(3,(p.damage||0)+1);this.cargoHits++;this.health=Math.max(0,this.health-3);this.score=Math.max(0,this.score-5);this.post('cargo',shifted?'cartonhit':'cartonblocked');if(this.health===0&&!this.free){this.mode='lost';this.post('lost','damage');}}
  }
  step(dt,input){if(this.mode!=='playing')return;dt=clamp(dt,0,.06);this.elapsed+=dt;this.cool=Math.max(0,this.cool-dt);this.cargoCool=Math.max(0,this.cargoCool-dt);this.shelfCool=Math.max(0,this.shelfCool-dt);if(!this.free){this.time=Math.max(0,this.time-dt);if(this.time===0){this.mode='lost';this.post('lost','timeup');return;}}
- this.stepNPC(dt);this.stepHelper(dt);this.stepSupervisor(dt);if(this.mode!=='playing'||this.role==='monitor'&&this.monitorSeated)return;
+ this.stepNPC(dt);this.stepSupervisor(dt);if(this.mode!=='playing'||this.role==='monitor'&&this.monitorSeated)return;
  if(this.onFoot){this.stepWalk(dt,input);return;}
  const lift=(input.up?1:0)-(input.down?1:0),oldHeight=this.height;this.height=clamp(this.height+lift*dt*.95,0,3.65);
  if(this.carry&&this.shelfClose&&lift&&((oldHeight<=this.targetHeight&&this.height>=this.targetHeight)||(oldHeight>=this.targetHeight&&this.height<=this.targetHeight)))this.height=this.targetHeight;
